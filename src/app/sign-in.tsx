@@ -49,6 +49,12 @@ export default function SignIn() {
         </Card>
       ) : (
         <>
+          <Button label="Continue with Google" onPress={google} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
+            <Text variant="sub">or use your email</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
+          </View>
           <TextInput
             accessibilityLabel="Email address"
             value={email}
@@ -60,8 +66,7 @@ export default function SignIn() {
             autoComplete="email"
             style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: 18, backgroundColor: colors.surface, fontSize: 17, fontFamily: font.medium, color: colors.ink }}
           />
-          <Button label={state === 'sending' ? 'Sending…' : 'Email me a sign-in link'} disabled={!valid || state === 'sending'} onPress={sendLink} />
-          <Button label="Continue with Google" variant="secondary" onPress={google} />
+          <Button label={state === 'sending' ? 'Sending…' : 'Email me a sign-in link'} variant="secondary" disabled={!valid || state === 'sending'} onPress={sendLink} />
         </>
       )}
       {error ? <Text accessibilityRole="alert" style={{ color: colors.ink, fontFamily: font.semibold }}>{error}</Text> : null}
