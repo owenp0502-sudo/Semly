@@ -1,0 +1,118 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ItemRow } from '@/features/semester/ItemRow';
+import type { ClassRow, ItemRow as Item } from '@/features/semester/useSemester';
+import { supabase } from '@/lib/supabase';
+import { colors, font } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Icon } from '@/ui/icons';
+import { Text } from '@/ui/Text';
+
+type Category = { id: string; name: string; weight: number };
+type Policy = { id: string; kind: string; text: string };
+
+const SHADES = ['#000000', '#3F3F3E', '#6E6E6B', '#9A9A97', '#C2C2BF', '#DADAD7'];
+const POLICY_LABEL: Record<string, string> = { late: 'Late work', drops: 'Dropped scores', attendance: 'Absences', ai: 'AI tools', grading: 'Grading', other: 'Also' };
+
+export default function ClassPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const [cls, setCls] = useState<ClassRow | null>(null);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([
+      supabase.from('classes').select('id, code, name, grade_target, meeting_info, professor, term_id').eq('id', id).maybeSingle(),
+      supabase.from('grade_categories').select('id, name, weight').eq('class_id', id).order('weight', { ascending: false }),
+      supabase.from('policies').select('id, kind, text').eq('class_id', id),
+      supabase.from('items').select('id, class_id, title, type, due_at, week, weight, needs_confirmation, status').eq('class_id', id).order('due_at', { nullsFirst: false }),
+    ]).then(([c, g, p, i]) => {
+      setCls(c.data as ClassRow | null);
+      setCats((g.data as Category[]) ?? []);
+      setPolicies((p.data as Policy[]) ?? []);
+      setItems((i.data as Item[]) ?? []);
+      setLoading(false);
+    });
+  }, [id]);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/semester'));
+  const prof = cls?.professor;
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 20, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' }}>
+        <Icon name="back" color={colors.ash} />
+        <Text style={{ color: colors.ash, fontSize: 15, fontFamily: font.medium }}>Back</Text>
+      </Pressable>
+
+      {loading ? <ActivityIndicator color={colors.ink} /> : !cls ? (
+        <Card><Text variant="title">This class isn’t here anymore</Text></Card>
+      ) : (
+        <>
+          <View style={{ gap: 10, paddingHorizontal: 4 }}>
+            <Text variant="sub">{[cls.code, cls.meeting_info].filter(Boolean).join(', ')}</Text>
+            <Text variant="h1" accessibilityRole="header">{cls.name}</Text>
+          </View>
+
+          {cats.length ? (
+            <Card style={{ gap: 12 }}>
+              <Text variant="label">How you’re graded</Text>
+              <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', gap: 2 }}>
+                {cats.map((c, k) => <View key={c.id} style={{ flex: Math.max(c.weight, 0.5), backgroundColor: SHADES[Math.min(k, SHADES.length - 1)] }} />)}
+              </View>
+              {cats.map((c, k) => (
+                <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 3 }}>
+                  <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: SHADES[Math.min(k, SHADES.length - 1)], borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)' }} />
+                  <Text style={{ flex: 1, fontSize: 14 }}>{c.name}</Text>
+                  <Text numeric style={{ fontSize: 14, fontFamily: font.semibold }}>{c.weight}%</Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          {policies.length ? (
+            <View style={{ gap: 10 }}>
+              <Text variant="label" style={{ paddingHorizontal: 4 }}>Rules from the syllabus</Text>
+              <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+                {policies.map((p, k) => (
+                  <View key={p.id} style={{ flexDirection: 'row', gap: 14, paddingVertical: 13, paddingHorizontal: 18, borderTopWidth: k ? 1 : 0, borderTopColor: '#ECECEA' }}>
+                    <Text variant="sub" style={{ width: 100 }}>{POLICY_LABEL[p.kind] ?? 'Also'}</Text>
+                    <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: font.medium }}>{p.text}</Text>
+                  </View>
+                ))}
+              </Card>
+            </View>
+          ) : null}
+
+          {prof?.name ? (
+            <Card style={{ gap: 6 }}>
+              <Text variant="title">{prof.name}</Text>
+              {prof.officeHours ? <Text variant="sub">Office hours: {prof.officeHours}</Text> : null}
+              {prof.office ? <Text variant="sub">{prof.office}</Text> : null}
+              {prof.email ? <Button label="Email professor" variant="secondary" onPress={() => Linking.openURL(`mailto:${prof.email}`)} style={{ alignSelf: 'flex-start', minHeight: 44, marginTop: 6 }} /> : null}
+            </Card>
+          ) : null}
+
+          <View style={{ gap: 10 }}>
+            <Text variant="label" style={{ paddingHorizontal: 4 }}>Every deadline</Text>
+            <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
+            </Card>
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button label="Ask about it" variant="secondary" onPress={() => router.push('/ask')} style={{ flex: 1 }} />
+            <Button label="Study for it" onPress={() => router.push('/tutor')} style={{ flex: 1 }} />
+          </View>
+        </>
+      )}
+    </ScrollView>
+  );
+}

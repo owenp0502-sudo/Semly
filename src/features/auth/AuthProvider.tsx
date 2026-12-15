@@ -17,7 +17,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
-  const [profileReady, setProfileReady] = useState(false);
+  // the user id whose profile is loaded; loading lasts until it matches the signed-in user
+  const [profileFor, setProfileFor] = useState<string | null | undefined>(undefined);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
@@ -32,22 +33,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = useCallback(async () => {
     if (!userId) {
       setProfile(null);
-      setProfileReady(true);
+      setProfileFor(null);
       return;
     }
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     setProfile((data as Profile | null) ?? null);
-    setProfileReady(true);
+    setProfileFor(userId);
   }, [userId]);
 
   useEffect(() => {
-    setProfileReady(false);
     refreshProfile();
   }, [refreshProfile]);
 
   const value = useMemo<Auth>(
-    () => ({ session, userId, profile, loading: !sessionReady || !profileReady, refreshProfile }),
-    [session, userId, profile, sessionReady, profileReady, refreshProfile],
+    () => ({ session, userId, profile, loading: !sessionReady || profileFor !== userId, refreshProfile }),
+    [session, userId, profile, sessionReady, profileFor, refreshProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
