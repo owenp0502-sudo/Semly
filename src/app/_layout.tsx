@@ -8,6 +8,8 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { RouteGate } from '@/features/routing/RouteGate';
 import { colors } from '@/theme/tokens';
 
 export default function RootLayout() {
@@ -21,10 +23,14 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <AuthProvider>
+      <RouteGate>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
       </Stack>
+      </RouteGate>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

@@ -8,6 +8,7 @@ export default function Onboarding() {
       <OnboardingFlow
         onGetPro={() => router.push('/upgrade')}
         onStartFree={() => router.push({ pathname: '/sign-in', params: { next: '/add' } })}
+        onSignIn={() => router.push('/sign-in')}
       />
     </OnboardingProvider>
   );

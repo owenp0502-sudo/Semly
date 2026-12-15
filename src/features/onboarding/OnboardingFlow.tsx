@@ -10,7 +10,7 @@ import { useOnboarding } from './OnboardingProvider';
 import { requestPushIfPossible } from './pushPreference';
 import { STEPS, type Option } from './steps';
 
-type Props = { onGetPro: () => void; onStartFree: () => void };
+type Props = { onGetPro: () => void; onStartFree: () => void; onSignIn?: () => void };
 
 const PUSH_NOTE = 'Notifications on iPhone work after you add Semly to your Home Screen. We’ll email you reminders until then.';
 const PRO_LINES = {
@@ -18,7 +18,7 @@ const PRO_LINES = {
   chat: 'Unlimited questions about your syllabi and files',
 };
 
-export function OnboardingFlow({ onGetPro, onStartFree }: Props) {
+export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   const { state, dispatch, tailored, ready } = useOnboarding();
   const [phase, setPhase] = useState<'summary' | 'offer'>('summary');
   const [pushNote, setPushNote] = useState<string | null>(null);
@@ -190,6 +190,7 @@ export function OnboardingFlow({ onGetPro, onStartFree }: Props) {
       {body}
       <View style={{ flex: 1 }} />
       <Button label="Continue" disabled={!canContinue} onPress={() => dispatch({ type: 'next' })} />
+      {state.index === 0 && onSignIn ? <Button label="I already have an account" variant="ghost" onPress={onSignIn} /> : null}
     </>,
   );
 }
