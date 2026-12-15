@@ -45,6 +45,23 @@ Semly turns a college student's syllabi and class materials into a semester they
 
 ## How it works
 
+### Onboarding survey (first open)
+Shown the first time someone opens Semly, before the app itself. One question per screen, big tap targets, a progress bar, Back always available, under about a minute. Answers are saved to the profile and tailor the app.
+
+1. First name.
+2. School (searchable; free text if not listed).
+3. Year (freshman … grad) and major.
+4. Goals, multi-select: raise my GPA, stop missing deadlines, do better on exams, keep a scholarship or GPA requirement, less stress, get into grad/law/med school.
+5. Biggest struggle, multi-select: keeping track of due dates, studying effectively, starting assignments, balancing school with a job, understanding the material.
+6. Hours a week they work outside school (none, under 10, 10–20, 20+), used to warn about heavy weeks and pace study plans.
+7. How far ahead they want reminders (day before, few days, a week) and whether to get push notifications (asks permission only if they say yes).
+
+Then a **tailored summary** ("Built for you: deadline alerts a week out, a heavy-week warning, and a tutor for exams") and the **Pro offer** on the same flow: what Pro adds (tutor, unlimited chat), monthly and per-term prices, Stripe Checkout. "Start free" is always visible and equally easy to find. After either choice the student lands on Add, ready to drop in a syllabus.
+
+How answers tailor the app: default reminder timing; which features the Today screen leads with (exam-focused students see tutor prompts, deadline-focused students see the week view); copy on heavy-week warnings for students who work; which Pro benefits the offer leads with.
+
+The survey can be retaken from Settings. Skipping is allowed from step 2 on; skipped answers fall back to defaults.
+
 ### Upload ("Add")
 One Add button everywhere (Today header, Vault). Three inputs: photos (camera/library, multiple), file (PDF, DOCX, images, TXT), paste text. The student just submits; nothing else is asked.
 
@@ -87,7 +104,7 @@ Defaults by weight: ≥ 20% → 7 days and 1 day before; 10–19% → 3 days and
 Stripe Checkout → webhook updates `profiles.plan`. Customer Portal for cancel/upgrade.
 
 ## Data model (Postgres)
-- `profiles` (id = auth user, name, school, timezone, plan, stripe_customer_id, calendar_token, notify_email, notify_push)
+- `profiles` (id = auth user, name, school, year, major, goals text[], struggles text[], work_hours, reminder_lead, onboarded_at, timezone, plan, stripe_customer_id, calendar_token, notify_email, notify_push)
 - `terms` (id, user_id, name, starts_on, ends_on)
 - `classes` (id, user_id, term_id, code, name, meeting_info, professor json, grade_target)
 - `grade_categories` (id, class_id, name, weight)
@@ -102,7 +119,7 @@ Row-level security on every table: users only ever see their own rows.
 
 ## App structure
 Tabs: Today, Semester, Vault, Ask, Tutor (the canvas's four tabs plus Vault; on mobile the pill bar shows five icons). Web uses a left sidebar with the same sections.
-Routes: `(auth)/sign-in`, `(tabs)/index`, `(tabs)/semester`, `(tabs)/vault`, `(tabs)/ask`, `(tabs)/tutor`, `class/[id]`, `file/[id]`, `add` (modal), `settings`, `upgrade`.
+Routes: `onboarding/[step]`, `(auth)/sign-in`, `(tabs)/index`, `(tabs)/semester`, `(tabs)/vault`, `(tabs)/ask`, `(tabs)/tutor`, `class/[id]`, `file/[id]`, `add` (modal), `settings`, `upgrade`.
 
 ## Left to the builder
 Exact chunk sizes, prompt wording, retry/backoff, loading/empty-state copy (following the anti-goals), image compression before upload, file size limits.
