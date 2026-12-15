@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check';
+export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron';
 
 const paths: Record<IconName, React.ReactNode> = {
   today: <><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></>,
@@ -12,6 +12,11 @@ const paths: Record<IconName, React.ReactNode> = {
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   back: <Path d="m15 6-6 6 6 6" />,
   check: <Path d="m5 12.5 4.5 4.5L19 7.5" />,
+  camera: <><Path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><Circle cx="12" cy="13" r="3.5" /></>,
+  file: <><Path d="M7 3h7l5 5v13H7z" /><Path d="M14 3v5h5" /></>,
+  text: <Path d="M5 6h14M5 11h14M5 16h9" />,
+  calendar: <><Path d="M4 6.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><Path d="M4 10h16M8.5 2.5v4M15.5 2.5v4" /></>,
+  chevron: <Path d="m9 6 6 6-6 6" />,
 };
 
 export function Icon({ name, size = 20, color = '#000000', strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {

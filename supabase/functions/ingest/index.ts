@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { cors, json } from '../_shared/cors.ts';
 import { docxToText } from '../_shared/docx.ts';
-import { extractSyllabus, type ExtractInput } from '../_shared/gemini.ts';
+import { extractSyllabus, type ExtractInput, type Part } from '../_shared/gemini.ts';
 import { normalizeExtraction } from '../_shared/syllabus.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
@@ -36,20 +36,26 @@ Deno.serve(async (req) => {
 
   if (!Deno.env.get('GEMINI_API_KEY')) return fail('no_api_key');
 
-  // 1. Read the document
+  // 1. Read the document (several photos arrive as pages of one file)
   let input: ExtractInput;
   try {
     if (!file.storage_path) {
-      input = { mime: 'text/plain', text: file.text ?? '' };
+      input = { parts: [{ text: file.text ?? '' }] };
     } else {
-      const { data: blob, error } = await db.storage.from('vault').download(file.storage_path);
-      if (error || !blob) return fail('unreadable', error?.message);
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      if (file.mime === DOCX) input = { mime: 'text/plain', text: await docxToText(bytes) };
-      else if (file.mime === 'text/plain') input = { mime: 'text/plain', text: new TextDecoder().decode(bytes) };
-      else input = { mime: file.mime, base64: encodeBase64(bytes) };
+      const paths: string[] = file.page_paths?.length ? file.page_paths : [file.storage_path];
+      const parts: Part[] = [];
+      for (const path of paths) {
+        const { data: blob, error } = await db.storage.from('vault').download(path);
+        if (error || !blob) return fail('unreadable', error?.message);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const mime = blob.type || file.mime;
+        if (mime === DOCX || file.mime === DOCX) parts.push({ text: await docxToText(bytes) });
+        else if (mime === 'text/plain') parts.push({ text: new TextDecoder().decode(bytes) });
+        else parts.push({ mime, base64: encodeBase64(bytes) });
+      }
+      input = { parts };
     }
-    if (input.text !== undefined && !input.text.trim()) return fail('unreadable', 'empty text');
+    if (input.parts.every((p) => 'text' in p && !p.text.trim())) return fail('unreadable', 'empty text');
   } catch (e) {
     return fail('unreadable', String(e));
   }

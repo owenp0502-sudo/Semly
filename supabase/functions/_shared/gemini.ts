@@ -23,18 +23,19 @@ Rules:
 - Policies: one short plain sentence each, in the syllabus's meaning, for late work, dropped scores, attendance, AI use, and other rules a student must know.
 Today's date is ${new Date().toISOString().slice(0, 10)}.`;
 
-export type ExtractInput = { mime: string; base64?: string; text?: string };
+export type Part = { mime: string; base64: string } | { text: string };
+export type ExtractInput = { parts: Part[] };
 
 export async function extractSyllabus(input: ExtractInput): Promise<unknown> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('no_api_key');
   const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash';
-  const doc = input.text !== undefined ? { text: input.text } : { inline_data: { mime_type: input.mime, data: input.base64 } };
+  const docs = input.parts.map((p) => ('text' in p ? { text: p.text } : { inline_data: { mime_type: p.mime, data: p.base64 } }));
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: PROMPT }, doc] }],
+      contents: [{ role: 'user', parts: [{ text: PROMPT }, ...docs] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json' },
     }),
   });
