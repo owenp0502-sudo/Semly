@@ -2,36 +2,41 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { success } from '@/ui/haptics';
 import { Icon, type IconName } from '@/ui/icons';
+import { Pressy, Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { organizeFile, organizeMessage, shouldAutoOrganize } from '@/features/notes/organizeActions';
 import { messageFor } from './messages';
+import { CountUp, ORGANIZE_STEPS, ScanPanel } from './ScanPanel';
 import { ACCEPTED, addUpload, runIngest, type AddInput, type AddOutcome, type PickedFile } from './upload';
 
-type Phase = { kind: 'choose' } | { kind: 'paste' } | { kind: 'working'; label: string } | { kind: 'done'; fileId?: string; outcome: AddOutcome };
+type Phase = { kind: 'choose' } | { kind: 'paste' } | { kind: 'working'; label: string; preview?: string; steps?: string[] } | { kind: 'done'; fileId?: string; outcome: AddOutcome };
 
-function Choice({ icon, title, body, onPress }: { icon: IconName; title: string; body: string; onPress: () => void }) {
+function Choice({ icon, title, body, onPress, dark, wide }: { icon: IconName; title: string; body: string; onPress: () => void; dark?: boolean; wide?: boolean }) {
+  const fg = dark ? colors.inkText : colors.ink;
   return (
-    <Pressable
+    <Pressy
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.85 : 1 })}
+      outerStyle={{ flexBasis: wide ? '100%' : '46%', flexGrow: 1 }}
+      style={{ flexGrow: 1, minHeight: wide ? 150 : 150, backgroundColor: dark ? colors.ink : colors.surface, borderRadius: 26, padding: 20, justifyContent: 'space-between', gap: 18 }}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={22} />
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: dark ? '#262625' : colors.chip, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={22} color={fg} />
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text variant="title" style={{ fontSize: 16 }}>{title}</Text>
-        <Text variant="sub">{body}</Text>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontFamily: font.bold, fontSize: wide ? 22 : 18, letterSpacing: -0.5, color: fg }}>{title}</Text>
+        <Text style={{ fontSize: 13, lineHeight: 18, color: dark ? colors.inkMuted : colors.ash }}>{body}</Text>
       </View>
-    </Pressable>
+    </Pressy>
   );
 }
 
@@ -64,7 +69,7 @@ export function AddFlow() {
   const [organizeNote, setOrganizeNote] = useState<string | null>(null);
 
   async function organizeAndOpen(fileId: string) {
-    setPhase({ kind: 'working', label: 'Organizing your note…' });
+    setPhase({ kind: 'working', label: 'Organizing your note…', steps: ORGANIZE_STEPS });
     const r = await organizeFile(fileId);
     if (r.status === 'ready') router.replace(`/file/${fileId}`);
     else {
@@ -73,10 +78,11 @@ export function AddFlow() {
     }
   }
 
-  async function run(input: AddInput, label: string) {
+  async function run(input: AddInput, label: string, preview?: string) {
     setOrganizeNote(null);
-    setPhase({ kind: 'working', label });
+    setPhase({ kind: 'working', label, preview });
     const { fileId, result } = await addUpload(input);
+    if (typeof result !== 'string' && result.status !== 'failed') success();
     if (fileId && shouldAutoOrganize(profile, result)) return organizeAndOpen(fileId);
     setPhase({ kind: 'done', fileId, outcome: result });
   }
@@ -90,7 +96,7 @@ export function AddFlow() {
       mime: a.mimeType ?? 'image/jpeg',
       size: a.fileSize ?? 0,
     }));
-    run({ kind: 'files', files }, files.length > 1 ? `Reading ${files.length} pages…` : 'Reading your photo…');
+    run({ kind: 'files', files }, files.length > 1 ? `Reading ${files.length} pages…` : 'Reading your photo…', files[0].uri);
   }
 
   async function pickFile() {
@@ -106,11 +112,11 @@ export function AddFlow() {
     switch (phase.kind) {
       case 'choose':
         return (
-          <View style={{ gap: 10 }}>
-            <Choice icon="camera" title="Photos" body="Snap or pick pages. Several photos become one document." onPress={pickPhotos} />
+          <Rise style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <Choice icon="camera" title="Photos" body="Snap or pick pages. Several photos become one document." onPress={pickPhotos} dark wide />
             <Choice icon="file" title="A file" body="PDF, Word or text, up to 20 MB." onPress={pickFile} />
-            <Choice icon="text" title="Paste text" body="Copy the syllabus from Canvas or an email." onPress={() => setPhase({ kind: 'paste' })} />
-          </View>
+            <Choice icon="text" title="Paste text" body="From Canvas, an email or your notes." onPress={() => setPhase({ kind: 'paste' })} />
+          </Rise>
         );
       case 'paste':
         return (
@@ -129,28 +135,26 @@ export function AddFlow() {
           </View>
         );
       case 'working':
-        return (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 }}>
-            <ActivityIndicator color={colors.ink} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="title" style={{ fontSize: 16 }}>{phase.label}</Text>
-              <Text variant="sub">Reading it and filing it under the right class. This takes a few seconds.</Text>
-            </View>
-          </Card>
-        );
+        return <ScanPanel label={phase.label} preview={phase.preview} steps={phase.steps} />;
       case 'done': {
         const o = phase.outcome;
         const m = messageFor(o);
         if (typeof o !== 'string' && o.status === 'ready') {
           const lines = [
             'Class added',
-            `${o.itemCount} deadlines found`,
             ...(o.found?.categories ? [`How you’re graded: ${o.found.categories} parts`] : []),
             ...(o.found?.policies ? [`${o.found.policies} rules worth knowing`] : []),
             ...(o.found?.professor ? ['Professor and office hours'] : []),
           ];
           return (
             <View style={{ gap: 14 }}>
+              <Rise>
+                <View style={{ backgroundColor: colors.ink, borderRadius: 28, padding: 24, gap: 2 }}>
+                  <CountUp to={o.itemCount} style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 72, lineHeight: 74, letterSpacing: -3 }} />
+                  <Text style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4 }}>{o.itemCount === 1 ? 'deadline found' : 'deadlines found'}</Text>
+                  <Text style={{ color: colors.inkMuted, fontSize: 14, marginTop: 6 }}>Every one is on your semester and in your calendar link.</Text>
+                </View>
+              </Rise>
               <Found lines={lines} />
               {o.needsConfirmation > 0 ? (
                 <View style={{ borderWidth: 1.5, borderColor: colors.ink, borderRadius: 22, padding: 18, gap: 6 }}>
@@ -181,7 +185,7 @@ export function AddFlow() {
                 <>
                   <Card style={{ gap: 6 }}>
                     <Text variant="title" style={{ fontSize: 16 }}>Want it organized?</Text>
-                    <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly can rewrite it as a clean outline, with each part linked to the page it came from. Your original stays as it is.</Text>
+                    <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly can turn it into a study guide, checked against your own files and linked to the pages it came from. Your original stays as it is.</Text>
                   </Card>
                   <Button label="Organize it for me" onPress={() => organizeAndOpen(phase.fileId!)} />
                   <Button label="Keep my version" variant="secondary" onPress={() => router.replace(`/file/${phase.fileId}`)} />
@@ -228,8 +232,8 @@ export function AddFlow() {
         </Pressable>
       </View>
       <View style={{ gap: 10, paddingHorizontal: 4 }}>
-        <Text variant="sub">Syllabi, slides, notes, assignments</Text>
-        <Text variant="h1" accessibilityRole="header">Add anything.{'\n'}Semly sorts it out.</Text>
+        <Text variant="display" accessibilityRole="header">Add anything.{'\n'}Semly sorts it out.</Text>
+        <Text variant="sub" style={{ fontSize: 15 }}>Syllabi, slides, notes and assignments all go in the same place.</Text>
       </View>
       {body}
     </ScrollView>
