@@ -1,32 +1,53 @@
-// Gemini call for syllabus extraction. Deno only (reads env, uses fetch).
-const PROMPT = `You read college course documents and return JSON only.
+// Gemini call that reads one upload: a syllabus, or class material to file. Deno only (reads env, uses fetch).
+const RULES = `Rules:
+- Never invent anything. If a value is not in the document, use null.
+- Dates are YYYY-MM-DD. If a date has no year, use the term's year or the current school year.
+- "text" is a faithful plain-text transcription of the document's words (no commentary), up to about 8,000 words.`;
 
-Decide if the document is a course syllabus (it lists a course and its schedule, grading or policies).
-Return exactly this shape:
+function prompt(classes: { code: string | null; name: string }[]): string {
+  const list = classes.length ? classes.map((c) => `- ${[c.code, c.name].filter(Boolean).join(': ')}`).join('\n') : '- (none yet)';
+  return `You read college course documents for one student and return JSON only.
+
+The student's classes:
+${list}
+
+First decide the kind:
+- "syllabus": a course syllabus (lists a course with its schedule, grading or policies).
+- "material": anything else for a class (lecture slides, notes, an assignment sheet, a study guide, an exam, an announcement or email).
+
+Return exactly:
 {
-  "isSyllabus": boolean,
-  "term": { "name": string|null, "startsOn": "YYYY-MM-DD"|null, "endsOn": "YYYY-MM-DD"|null },
-  "course": { "code": string|null, "name": string, "meeting": string|null,
-              "professor": { "name": string|null, "email": string|null, "office": string|null, "officeHours": string|null } },
-  "categories": [ { "name": string, "weight": number } ],
-  "items": [ { "title": string, "type": "exam"|"paper"|"assignment"|"quiz"|"project"|"reading"|"other",
-               "dueOn": "YYYY-MM-DD"|null, "week": number|null, "weight": number|null, "uncertain": boolean } ],
-  "policies": [ { "kind": "late"|"drops"|"attendance"|"ai"|"grading"|"other", "text": string } ]
+  "kind": "syllabus" | "material",
+  "text": string,
+  "syllabus": null | {
+    "term": { "name": string|null, "startsOn": "YYYY-MM-DD"|null, "endsOn": "YYYY-MM-DD"|null },
+    "course": { "code": string|null, "name": string, "meeting": string|null,
+                "professor": { "name": string|null, "email": string|null, "office": string|null, "officeHours": string|null } },
+    "categories": [ { "name": string, "weight": number } ],
+    "items": [ { "title": string, "type": "exam"|"paper"|"assignment"|"quiz"|"project"|"reading"|"other",
+                 "dueOn": "YYYY-MM-DD"|null, "week": number|null, "weight": number|null, "uncertain": boolean } ],
+    "policies": [ { "kind": "late"|"drops"|"attendance"|"ai"|"grading"|"other", "text": string } ]
+  },
+  "material": null | {
+    "docType": "lecture"|"notes"|"assignment"|"study_guide"|"exam"|"announcement"|"other",
+    "title": string,
+    "date": "YYYY-MM-DD"|null,
+    "topics": [string],
+    "classHint": { "code": string|null, "name": string|null } | null,
+    "dateChanges": [ { "itemTitle": string, "newDate": "YYYY-MM-DD" } ]
+  }
 }
 
-Rules:
-- Never invent anything. If a value is not in the document, use null.
-- Every graded or dated item goes in "items": exams, papers, assignments, quizzes, projects, and readings that have a due date.
-- Weights are percents of the final grade (25 means 25%). An item's weight is its share of the final grade; if a category is split evenly across items, divide it.
-- If a date has no year, use the term's year. If an item only says a week ("Week 11"), set week and leave dueOn null.
-- Set "uncertain": true for anything you are not sure about (TBA, "around", "tentative", conflicting dates).
-- Policies: one short plain sentence each, in the syllabus's meaning, for late work, dropped scores, attendance, AI use, and other rules a student must know.
+${RULES}
+- Syllabus: every graded or dated item goes in "items". Weights are percents of the final grade (25 means 25%); if a category is split evenly across items, divide it. If an item only says a week ("Week 11"), set week and leave dueOn null. Set "uncertain": true for TBA, "around", "tentative" or conflicting dates. Policies are one short plain sentence each.
+- Material: "title" is a short clear name a student would recognize ("Lecture 7: Federalism", "Problem set 6"). "topics" are up to 8 short subject phrases. "classHint" is the class it belongs to: copy the code or name exactly from the student's class list when it clearly matches; otherwise give what the document itself says, or null. "dateChanges" lists only explicit announcements that a graded item's date moved ("the midterm is now April 2"), with the item named as the student's syllabus would name it.
 Today's date is ${new Date().toISOString().slice(0, 10)}.`;
+}
 
 export type Part = { mime: string; base64: string } | { text: string };
 export type ExtractInput = { parts: Part[] };
 
-export async function extractSyllabus(input: ExtractInput): Promise<unknown> {
+export async function extractDocument(input: ExtractInput, classes: { code: string | null; name: string }[]): Promise<unknown> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('no_api_key');
   const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash';
@@ -35,7 +56,7 @@ export async function extractSyllabus(input: ExtractInput): Promise<unknown> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: PROMPT }, ...docs] }],
+      contents: [{ role: 'user', parts: [{ text: prompt(classes) }, ...docs] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json' },
     }),
   });

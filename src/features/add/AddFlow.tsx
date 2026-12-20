@@ -118,7 +118,7 @@ export function AddFlow() {
             <ActivityIndicator color={colors.ink} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="title" style={{ fontSize: 16 }}>{phase.label}</Text>
-              <Text variant="sub">Pulling out deadlines, grading and policies. This takes a few seconds.</Text>
+              <Text variant="sub">Reading it and filing it under the right class. This takes a few seconds.</Text>
             </View>
           </Card>
         );
@@ -143,6 +143,16 @@ export function AddFlow() {
                 </View>
               ) : null}
               <Button label="See my semester" onPress={() => router.replace('/semester')} />
+              <Button label="Add another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
+            </View>
+          );
+        }
+        if (typeof o !== 'string' && o.status === 'filed') {
+          return (
+            <View style={{ gap: 14 }}>
+              <Found lines={[m.title]} />
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 4 }}>{m.body}</Text>
+              <Button label="Open my vault" onPress={() => router.replace('/vault')} />
               <Button label="Add another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
             </View>
           );
@@ -182,8 +192,8 @@ export function AddFlow() {
         </Pressable>
       </View>
       <View style={{ gap: 10, paddingHorizontal: 4 }}>
-        <Text variant="sub">Free with every account</Text>
-        <Text variant="h1" accessibilityRole="header">Add a syllabus.{'\n'}Get the whole semester.</Text>
+        <Text variant="sub">Syllabi, slides, notes, assignments</Text>
+        <Text variant="h1" accessibilityRole="header">Add anything.{'\n'}Semly sorts it out.</Text>
       </View>
       {body}
     </ScrollView>

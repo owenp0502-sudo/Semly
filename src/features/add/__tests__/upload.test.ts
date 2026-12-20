@@ -24,7 +24,7 @@ beforeEach(() => {
   mockInsert.mockResolvedValue({ data: { id: 'f1' }, error: null });
   mockUpdate.mockResolvedValue({ error: null });
   mockUpload.mockResolvedValue({ error: null });
-  mockInvoke.mockResolvedValue({ data: { status: 'not_syllabus' }, error: null });
+  mockInvoke.mockResolvedValue({ data: { status: 'filed', classId: null, suggestedClassId: null, folder: 'unsorted', title: 'x', suggestions: 0 }, error: null });
 });
 
 const pdf = { uri: 'blob:x', name: 'syllabus.pdf', mime: 'application/pdf', size: 1000 };
@@ -47,7 +47,7 @@ test('pasted text skips storage and is sent to ingest', async () => {
   expect(mockUpload).not.toHaveBeenCalled();
   expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'u1', mime: 'text/plain', text: 'PLS 2010 syllabus...' }));
   expect(mockInvoke).toHaveBeenCalledWith('ingest', { body: { fileId: 'f1' } });
-  expect(r).toEqual({ fileId: 'f1', result: { status: 'not_syllabus' } });
+  expect(r).toEqual({ fileId: 'f1', result: expect.objectContaining({ status: 'filed' }) });
 });
 
 test('photos of one syllabus become one file with several pages', async () => {

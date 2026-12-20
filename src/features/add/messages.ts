@@ -8,8 +8,12 @@ export function messageFor(r: AddOutcome): Message {
   switch (r.status) {
     case 'ready':
       return { title: 'Your semester is ready', body: `Found ${r.itemCount} deadlines.`, retry: false };
-    case 'not_syllabus':
-      return { title: 'Saved to your vault', body: 'This doesn’t look like a syllabus, so it’s filed in Unsorted for now.', retry: false };
+    case 'filed': {
+      if (!r.classId) return { title: 'Saved to Unsorted', body: 'Semly couldn’t tell which class this is for. Pick one in your vault.', retry: false };
+      const folder = r.folder.charAt(0).toUpperCase() + r.folder.slice(1);
+      const extra = r.suggestions > 0 ? '. It also mentions a date change for you to check.' : '';
+      return { title: `Filed in ${folder}`, body: `${r.title}${extra}`, retry: false };
+    }
     case 'failed':
       if (r.reason === 'no_api_key')
         return { title: 'Semly’s scanner isn’t switched on yet', body: 'The AI key hasn’t been added. Your file is saved and will scan once it is.', retry: true };

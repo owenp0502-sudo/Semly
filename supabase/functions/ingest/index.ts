@@ -3,7 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { cors, json } from '../_shared/cors.ts';
 import { docxToText } from '../_shared/docx.ts';
-import { extractSyllabus, type ExtractInput, type Part } from '../_shared/gemini.ts';
+import { extractDocument, type ExtractInput, type Part } from '../_shared/gemini.ts';
+import { folderFor, matchClass, matchDateChanges, MAX_TEXT, normalizeMaterial } from '../_shared/material.ts';
 import { normalizeExtraction } from '../_shared/syllabus.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
@@ -60,17 +61,40 @@ Deno.serve(async (req) => {
     return fail('unreadable', String(e));
   }
 
-  // 2. Ask the AI, then normalize
-  let extraction;
+  // 2. Ask the AI what this is, then normalize
+  const { data: myClasses } = await db.from('classes').select('id, code, name').eq('user_id', userId);
+  let raw: Record<string, unknown>;
   try {
-    extraction = normalizeExtraction(await extractSyllabus(input));
+    raw = (await extractDocument(input, myClasses ?? [])) as Record<string, unknown>;
   } catch (e) {
     return fail(String(e).includes('no_api_key') ? 'no_api_key' : 'ai_error', String(e));
   }
+  const text = typeof raw?.text === 'string' ? raw.text.slice(0, MAX_TEXT) : null;
+  const syl = raw?.kind === 'syllabus' && raw.syllabus && typeof raw.syllabus === 'object' ? (raw.syllabus as Record<string, unknown>) : null;
+  const extraction = normalizeExtraction(syl && syl.course ? { isSyllabus: true, ...syl } : null);
 
   if (!extraction.isSyllabus) {
-    await db.from('files').update({ status: 'ready', folder: 'unsorted', doc_type: 'other', error: null }).eq('id', fileId);
-    return json({ status: 'not_syllabus' });
+    // Class material: file it, and turn announced date moves into suggestions
+    const m = normalizeMaterial(raw?.material);
+    const match = matchClass(m.classHint, myClasses ?? []);
+    const folder = folderFor(m.docType, !!match.classId);
+    await db.from('files').update({
+      status: 'ready', error: null, title: m.title, doc_type: m.docType, folder,
+      class_id: match.classId, suggested_class_id: match.suggestedClassId, file_date: m.date,
+      topics: m.topics, text: text ?? m.text,
+    }).eq('id', fileId);
+    let suggestions = 0;
+    if (match.classId && m.dateChanges.length) {
+      const { data: items } = await db.from('items').select('id, title, due_at').eq('class_id', match.classId);
+      const changes = matchDateChanges(m.dateChanges, items ?? []);
+      if (changes.length) {
+        await db.from('suggestions').insert(changes.map((c) => ({
+          user_id: userId, item_id: c.itemId, field: 'due_at', old_value: c.oldValue, new_value: c.newValue, source_file_id: fileId,
+        })));
+        suggestions = changes.length;
+      }
+    }
+    return json({ status: 'filed', classId: match.classId, suggestedClassId: match.suggestedClassId, folder, title: m.title, suggestions });
   }
 
   // 3. Term
@@ -114,7 +138,7 @@ Deno.serve(async (req) => {
 
   await db.from('files').update({
     status: 'ready', class_id: cls.id, folder: 'syllabus', doc_type: 'syllabus', error: null,
-    title: `${c.code ?? c.name} syllabus`,
+    title: `${c.code ?? c.name} syllabus`, text, suggested_class_id: null,
   }).eq('id', fileId);
 
   return json({

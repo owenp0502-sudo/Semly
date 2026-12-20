@@ -9,7 +9,7 @@ export type AddInput = { kind: 'files'; files: PickedFile[] } | { kind: 'text'; 
 
 export type IngestResult =
   | { status: 'ready'; classId: string; itemCount: number; needsConfirmation: number; found?: { categories: number; policies: number; professor: boolean } }
-  | { status: 'not_syllabus' }
+  | { status: 'filed'; classId: string | null; suggestedClassId: string | null; folder: string; title: string; suggestions: number }
   | { status: 'failed'; reason: 'no_api_key' | 'unreadable' | 'ai_error' };
 
 export type AddOutcome = IngestResult | 'too_big' | 'unsupported';
