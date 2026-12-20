@@ -41,7 +41,7 @@ export function RulerStrip({ weeks, filled = weeks.length, dark, animate = true,
             style={{ flex: 1, gap: 2, justifyContent: 'flex-end', height, transformOrigin: 'bottom', transform: [{ scaleY: grow[i] ?? 1 }] }}
           >
             {Array.from({ length: marks }, (_, k) => (
-              <View key={k} testID={`strip-mark-${i}-${k}`} style={{ height: n >= 3 && k === 0 ? 8 : 3, borderRadius: 1.5, backgroundColor: color }} />
+              <View key={k} testID={`strip-mark-${i}-${k}`} style={{ height: n >= 3 && k === 0 ? 10 : 4, borderRadius: 2, backgroundColor: color }} />
             ))}
           </Animated.View>
         );

@@ -3,20 +3,28 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
+import { select, success } from '@/ui/haptics';
 import { Icon } from '@/ui/icons';
+import { Pressy, Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { useOnboarding } from './OnboardingProvider';
 import { requestPushIfPossible } from './pushPreference';
+import { SemesterCard } from './SemesterCard';
 import { STEPS, type Option } from './steps';
 
 type Props = { onGetPro: () => void; onStartFree: () => void; onSignIn?: () => void };
 
 const PUSH_NOTE = 'Notifications on iPhone work after you add Semly to your Home Screen. We’ll email you reminders until then.';
-const PRO_LINES = {
-  tutor: 'A tutor for every class, with practice questions written from your own slides and notes',
-  chat: 'Unlimited questions about your syllabi and files',
-};
+const PRO_LINES = { tutor: 'A tutor for every class', chat: 'Unlimited questions about your classes' };
+const FREE_LINES = ['Syllabus scanner', 'Your whole semester, week by week', 'Calendar link', 'Vault and organized notes'];
+
+function Check({ on, round }: { on: boolean; round?: boolean }) {
+  return (
+    <View style={{ width: 22, height: 22, borderRadius: round ? 11 : 7, borderWidth: 1.5, borderColor: on ? colors.inkText : colors.mist, backgroundColor: on ? colors.inkText : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+      {on ? <Icon name="check" size={13} strokeWidth={3} /> : null}
+    </View>
+  );
+}
 
 export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   const { state, dispatch, tailored, ready } = useOnboarding();
@@ -25,10 +33,11 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   const insets = useSafeAreaInsets();
   if (!ready) return null;
 
+  const a = state.answers;
   const wrap = (children: React.ReactNode) => (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper }}
-      contentContainerStyle={{ flexGrow: 1, paddingTop: 48 + insets.top, paddingBottom: 32 + insets.bottom, paddingHorizontal: 20, gap: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: 20 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -38,36 +47,56 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   if (state.done && phase === 'summary') {
     return wrap(
       <>
-        <Text variant="sub">Your plan is ready</Text>
-        <Text variant="h1" accessibilityRole="header">{state.answers.name ? `Built for you, ${state.answers.name}.` : 'Built for you.'}</Text>
-        <Card style={{ gap: 14 }}>
-          {tailored.summary.map((line) => (
-            <View key={line} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink, marginTop: 7 }} />
-              <Text style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{line}</Text>
-            </View>
+        <View style={{ height: 24 }} />
+        <SemesterCard answers={a} step={STEPS.length} total={STEPS.length} done />
+        <Rise delay={150}>
+          <Text variant="display" accessibilityRole="header">{a.name ? `You’re set, ${a.name}.` : 'You’re set.'}</Text>
+        </Rise>
+        <View style={{ gap: 10 }}>
+          {tailored.summary.map((line, i) => (
+            <Rise key={line} delay={350 + i * 140}>
+              <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: colors.surface, borderRadius: 18, padding: 16 }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="check" size={14} color={colors.inkText} strokeWidth={3} />
+                </View>
+                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, fontFamily: font.medium }}>{line}</Text>
+              </View>
+            </Rise>
           ))}
-        </Card>
+        </View>
         <View style={{ flex: 1 }} />
-        <Button label="Continue" onPress={() => setPhase('offer')} />
+        <Button label="Continue" onPress={() => { success(); setPhase('offer'); }} />
         <Button label="Back" variant="ghost" onPress={() => dispatch({ type: 'back' })} />
       </>,
     );
   }
 
   if (state.done && phase === 'offer') {
+    const proLines = tailored.offerLeads.map((k) => PRO_LINES[k]);
+    const col = (title: string, lines: string[], dark: boolean, delay: number) => (
+      <Rise delay={delay} style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flex: 1, backgroundColor: dark ? colors.ink : colors.surface, borderRadius: 24, padding: 18, gap: 14 }}>
+          <Text style={{ fontFamily: font.bold, fontSize: 22, letterSpacing: -0.6, color: dark ? colors.inkText : colors.ink }}>{title}</Text>
+          {lines.map((l) => (
+            <View key={l} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+              <View style={{ marginTop: 2 }}><Icon name="check" size={14} strokeWidth={2.6} color={dark ? colors.inkText : colors.ink} /></View>
+              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontFamily: font.medium, color: dark ? colors.inkText : colors.ink }}>{l}</Text>
+            </View>
+          ))}
+        </View>
+      </Rise>
+    );
     return wrap(
       <>
-        <Text variant="sub">Semly Pro</Text>
-        <Text variant="h1" accessibilityRole="header">Study smarter for every class.</Text>
-        <Card dark style={{ gap: 16, padding: 22 }}>
-          {tailored.offerLeads.map((k) => (
-            <Text key={k} style={{ color: colors.inkText, fontSize: 16, lineHeight: 22, fontFamily: font.medium }}>{PRO_LINES[k]}</Text>
-          ))}
-          <View style={{ height: 1, backgroundColor: '#333333' }} />
-          <Text style={{ color: colors.inkMuted, fontSize: 14 }}>[PRICE] a month, or [PRICE] for the whole term</Text>
-        </Card>
-        <Text variant="sub">The scanner, your semester, the calendar link and the vault stay free.</Text>
+        <View style={{ height: 24 }} />
+        <Rise>
+          <Text variant="display" accessibilityRole="header">Start free. Add a tutor when you need one.</Text>
+        </Rise>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch' }}>
+          {col('Free', FREE_LINES, false, 120)}
+          {col('Pro', [...proLines, 'Everything in Free'], true, 240)}
+        </View>
+        <Text variant="sub" style={{ paddingHorizontal: 4 }}>The scanner and your semester stay free, always.</Text>
         <View style={{ flex: 1 }} />
         <Button label="Get Pro" onPress={onGetPro} />
         <Button label="Start free" variant="secondary" onPress={onStartFree} />
@@ -76,74 +105,112 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   }
 
   const step = STEPS[state.index];
-  const a = state.answers;
   const canContinue = step.id !== 'name' || !!a.name?.trim();
 
-  const choice = (o: Option, selected: boolean, onPress: () => void, multi: boolean) => (
-    <Pressable
+  const tile = (o: Option, on: boolean, onPress: () => void) => (
+    <Pressy
       key={o.value}
-      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      haptic={false}
+      accessibilityRole="checkbox"
       accessibilityLabel={o.label}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: selected ? colors.ink : colors.surface }}
+      accessibilityState={{ checked: on }}
+      onPress={() => { select(); onPress(); }}
+      outerStyle={{ flexBasis: '46%', flexGrow: 1 }}
+      style={{ flexGrow: 1, minHeight: 118, borderRadius: 22, padding: 16, justifyContent: 'space-between', gap: 14, backgroundColor: on ? colors.ink : colors.surface }}
     >
-      <View style={{ width: 22, height: 22, borderRadius: multi ? 6 : 11, borderWidth: 1.5, borderColor: selected ? colors.inkText : colors.mist, backgroundColor: selected ? colors.inkText : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        {selected ? <Icon name="check" size={14} strokeWidth={3} /> : null}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: on ? '#262625' : colors.chip, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={o.icon ?? 'spark'} size={19} color={on ? colors.inkText : colors.ink} />
+        </View>
+        <Check on={on} />
       </View>
-      <Text style={{ flex: 1, fontSize: 16, color: selected ? colors.inkText : colors.ink, fontFamily: selected ? font.semibold : font.regular }}>{o.label}</Text>
-    </Pressable>
+      <Text style={{ fontSize: 15, lineHeight: 19, fontFamily: font.semibold, letterSpacing: -0.2, color: on ? colors.inkText : colors.ink }}>{o.label}</Text>
+    </Pressy>
   );
 
-  const input = (label: string, value: string | undefined, onChange: (v: string) => void, placeholder: string) => (
+  const row = (o: Option, on: boolean, onPress: () => void, multi = false) => (
+    <Pressy
+      key={o.value}
+      haptic={false}
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityLabel={o.label}
+      accessibilityState={{ checked: on }}
+      onPress={() => { select(); onPress(); }}
+      style={{ minHeight: 60, paddingHorizontal: 18, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: on ? colors.ink : colors.surface }}
+    >
+      <Check on={on} round={!multi} />
+      <Text style={{ flex: 1, fontSize: 16, color: on ? colors.inkText : colors.ink, fontFamily: on ? font.semibold : font.medium }}>{o.label}</Text>
+    </Pressy>
+  );
+
+  const bigInput = (label: string, value: string | undefined, onChange: (v: string) => void, placeholder: string, submit?: () => void) => (
     <TextInput
       accessibilityLabel={label}
       value={value ?? ''}
       onChangeText={onChange}
       placeholder={placeholder}
-      placeholderTextColor={colors.ash}
-      style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: 18, backgroundColor: colors.surface, fontSize: 17, fontFamily: font.medium, color: colors.ink }}
+      placeholderTextColor={colors.mist}
+      autoFocus
+      returnKeyType="next"
+      onSubmitEditing={submit}
+      style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: colors.ink, fontSize: 30, letterSpacing: -0.8, fontFamily: font.bold, color: colors.ink, outlineStyle: 'none' } as never}
     />
   );
+  const next = () => canContinue && dispatch({ type: 'next' });
 
   const body = (() => {
     switch (step.kind) {
       case 'text':
-        return input('Your first name', a.name, (v) => dispatch({ type: 'answer', field: 'name', value: v }), 'First name');
+        return bigInput('Your first name', a.name, (v) => dispatch({ type: 'answer', field: 'name', value: v }), 'First name', next);
       case 'search':
-        return input('Your school', a.school, (v) => dispatch({ type: 'answer', field: 'school', value: v }), 'School name');
+        return bigInput('Your school', a.school, (v) => dispatch({ type: 'answer', field: 'school', value: v }), 'School name', next);
       case 'pair':
         return (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 22 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {step.options!.map((o) => (
-                <Pressable
-                  key={o.value}
-                  accessibilityRole="radio"
-                  accessibilityLabel={o.label}
-                  accessibilityState={{ checked: a.year === o.value }}
-                  onPress={() => dispatch({ type: 'answer', field: 'year', value: o.value })}
-                  style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: a.year === o.value ? colors.ink : colors.surface }}
-                >
-                  <Text style={{ fontSize: 15, fontFamily: font.medium, color: a.year === o.value ? colors.inkText : colors.ink }}>{o.label}</Text>
-                </Pressable>
-              ))}
+              {step.options!.map((o) => {
+                const on = a.year === o.value;
+                return (
+                  <Pressy
+                    key={o.value}
+                    haptic={false}
+                    accessibilityRole="radio"
+                    accessibilityLabel={o.label}
+                    accessibilityState={{ checked: on }}
+                    onPress={() => { select(); dispatch({ type: 'answer', field: 'year', value: o.value }); }}
+                    style={{ minHeight: 48, paddingHorizontal: 18, borderRadius: 24, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface }}
+                  >
+                    <Text style={{ fontSize: 15, fontFamily: font.semibold, color: on ? colors.inkText : colors.ink }}>{o.label}</Text>
+                  </Pressy>
+                );
+              })}
             </View>
-            {input('Your major', a.major, (v) => dispatch({ type: 'answer', field: 'major', value: v }), 'Major')}
+            <TextInput
+              accessibilityLabel="Your major"
+              value={a.major ?? ''}
+              onChangeText={(v) => dispatch({ type: 'answer', field: 'major', value: v })}
+              placeholder="Major"
+              placeholderTextColor={colors.mist}
+              style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: colors.ink, fontSize: 26, letterSpacing: -0.6, fontFamily: font.bold, color: colors.ink, outlineStyle: 'none' } as never}
+            />
           </View>
         );
       case 'multi': {
         const field = step.id === 'goals' ? 'goals' : 'struggles';
-        return <View style={{ gap: 8 }}>{step.options!.map((o) => choice(o, a[field].includes(o.value), () => dispatch({ type: 'answer', field, value: o.value }), true))}</View>;
+        return (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {step.options!.map((o) => tile(o, a[field].includes(o.value), () => dispatch({ type: 'answer', field, value: o.value })))}
+          </View>
+        );
       }
       case 'single':
-        return <View style={{ gap: 8 }}>{step.options!.map((o) => choice(o, a.workHours === o.value, () => dispatch({ type: 'answer', field: 'workHours', value: o.value as never }), false))}</View>;
+        return <View style={{ gap: 8 }}>{step.options!.map((o) => row(o, a.workHours === o.value, () => dispatch({ type: 'answer', field: 'workHours', value: o.value as never })))}</View>;
       case 'reminders':
         return (
           <View style={{ gap: 8 }}>
-            {step.options!.map((o) => choice(o, (a.reminderLead ?? 'few_days') === o.value, () => dispatch({ type: 'answer', field: 'reminderLead', value: o.value as never }), false))}
+            {step.options!.map((o) => row(o, (a.reminderLead ?? 'few_days') === o.value, () => dispatch({ type: 'answer', field: 'reminderLead', value: o.value as never })))}
             <View style={{ height: 8 }} />
-            {choice({ value: 'push', label: 'Also send notifications to this device' }, !!a.wantsPush, async () => {
+            {row({ value: 'push', label: 'Also send notifications to this device' }, !!a.wantsPush, async () => {
               const want = !a.wantsPush;
               dispatch({ type: 'answer', field: 'wantsPush', value: want });
               setPushNote(null);
@@ -162,34 +229,29 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
 
   return wrap(
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
         {state.index > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => dispatch({ type: 'back' })} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => dispatch({ type: 'back' })} hitSlop={8} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Icon name="back" size={18} color={colors.ash} />
             <Text variant="label" style={{ color: colors.ash }}>Back</Text>
           </Pressable>
-        ) : null}
-        <View
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: STEPS.length, now: state.index + 1 }}
-          style={{ flex: 1, flexDirection: 'row', gap: 4 }}
-        >
-          {STEPS.map((s, i) => (
-            <View key={s.id} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= state.index ? colors.ink : colors.line }} />
-          ))}
-        </View>
+        ) : <View />}
         {state.index > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={() => dispatch({ type: 'skip' })} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={() => dispatch({ type: 'skip' })} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text variant="label" style={{ color: colors.ash }}>Skip</Text>
           </Pressable>
         ) : null}
       </View>
-      <View style={{ gap: 8 }}>
-        <Text variant="h1" accessibilityRole="header" style={{ fontSize: 30, lineHeight: 33 }}>{step.title}</Text>
-        {step.hint ? <Text variant="sub" style={{ fontSize: 15 }}>{step.hint}</Text> : null}
-      </View>
-      {body}
+      <SemesterCard answers={a} step={state.index} total={STEPS.length} />
+      <Rise key={step.id} style={{ gap: 22 }}>
+        <View style={{ gap: 8 }}>
+          <Text variant="h1" accessibilityRole="header" style={{ fontSize: 32, lineHeight: 35 }}>{step.title}</Text>
+          {step.hint ? <Text variant="sub" style={{ fontSize: 15 }}>{step.hint}</Text> : null}
+        </View>
+        {body}
+      </Rise>
       <View style={{ flex: 1 }} />
-      <Button label="Continue" disabled={!canContinue} onPress={() => dispatch({ type: 'next' })} />
+      <Button label="Continue" disabled={!canContinue} onPress={next} />
       {state.index === 0 && onSignIn ? <Button label="I already have an account" variant="ghost" onPress={onSignIn} /> : null}
     </>,
   );

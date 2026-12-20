@@ -58,15 +58,17 @@ export function Rise({ delay = 0, distance = 14, children, style, testID }: Rise
   );
 }
 
-type PressyProps = PressableProps & { haptic?: boolean; scaleTo?: number; style?: StyleProp<ViewStyle> };
+/** style goes on the part that scales; outerStyle places it in its parent (flex sizing, margins). */
+type PressyProps = PressableProps & { haptic?: boolean; scaleTo?: number; style?: StyleProp<ViewStyle>; outerStyle?: StyleProp<ViewStyle> };
 
 /** A Pressable that sinks slightly under the finger and gives a light tap. */
-export function Pressy({ haptic = true, scaleTo = 0.97, style, onPressIn, onPressOut, onPress, children, ...rest }: PressyProps) {
+export function Pressy({ haptic = true, scaleTo = 0.97, style, outerStyle, onPressIn, onPressOut, onPress, children, ...rest }: PressyProps) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (value: number) => Animated.spring(s, { toValue: value, useNativeDriver: NATIVE, speed: 40, bounciness: value === 1 ? 6 : 0 }).start();
   return (
     <Pressable
       {...rest}
+      style={outerStyle}
       onPressIn={(e) => {
         to(scaleTo);
         onPressIn?.(e);
