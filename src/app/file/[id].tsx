@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { OrganizedNote } from '@/features/notes/OrganizedNote';
+import { OrganizedNote, type NoteSources } from '@/features/notes/OrganizedNote';
+import { sourceKind as kindOf } from '@/features/notes/sourceKind';
 import { deleteOrganized, organizeFile, organizeMessage } from '@/features/notes/organizeActions';
 import { PageViewer } from '@/features/notes/PageViewer';
 import { deleteFile, moveFile, renameFile } from '@/features/vault/fileActions';
-import { toOutline, type Organized } from '../../../supabase/functions/_shared/organize';
+import { isStudyNote, toOutline, type Organized, type StudyNote } from '../../../supabase/functions/_shared/organize';
 import { FOLDERS, type VaultClass, type VaultFile } from '@/features/vault/model';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
@@ -37,28 +38,57 @@ export default function FilePage() {
   const [title, setTitle] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [note, setNote] = useState<Organized | null>(null);
+  const [note, setNote] = useState<Organized | StudyNote | null>(null);
+  const [others, setOthers] = useState<Record<string, { id: string; title: string; kind: 'images' | 'pdf' | 'text'; urls: string[]; original: string | null }>>({});
+  const [original, setOriginal] = useState<string | null>(null);
   const [tab, setTab] = useState<'organized' | 'original'>('organized');
   const [organizing, setOrganizing] = useState(false);
-  const [viewPage, setViewPage] = useState<number | null>(null);
+  const [viewer, setViewer] = useState<{ urls: string[]; page: number } | null>(null);
 
   async function load() {
     const [f, c, nv] = await Promise.all([
       supabase.from('files').select('*').eq('id', id).maybeSingle(),
       supabase.from('classes').select('id, code, name').order('code'),
-      supabase.from('note_versions').select('title, sections').eq('file_id', id).maybeSingle(),
+      supabase.from('note_versions').select('title, sections, sources').eq('file_id', id).maybeSingle(),
     ]);
-    setNote((nv.data as Organized | null) ?? null);
+    const v = nv.data as { title: string; sections: unknown; sources?: Record<string, string> } | null;
+    setNote(!v ? null : isStudyNote(v.sections) ? v.sections : ({ title: v.title, sections: v.sections } as Organized));
+    loadOthers(v?.sources ?? {});
     const row = f.data as Full | null;
     setFile(row);
     setTitle(row?.title ?? '');
     setClasses((c.data as VaultClass[]) ?? []);
     setLoading(false);
-    const paths = row?.page_paths?.length ? row.page_paths : row?.storage_path ? [row.storage_path] : [];
-    if (paths.length) {
-      const { data } = await supabase.storage.from('vault').createSignedUrls(paths, 3600);
-      setUrls((data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[]);
+    if (row) {
+      const s = await signed(row);
+      setUrls(s.urls);
+      setOriginal(s.original);
     }
+  }
+
+  /** Signed links to a file's pages and to the file itself. */
+  async function signed(f: { page_paths: string[] | null; storage_path: string | null }) {
+    const paths = [...(f.page_paths ?? []), ...(f.storage_path ? [f.storage_path] : [])];
+    if (!paths.length) return { urls: [] as string[], original: null };
+    const { data } = await supabase.storage.from('vault').createSignedUrls(paths, 3600);
+    const links = (data ?? []).map((d) => d.signedUrl ?? '');
+    const n = f.page_paths?.length ?? 0;
+    return { urls: (n ? links.slice(0, n) : links.slice(0, 1)).filter(Boolean), original: links[links.length - 1] || null };
+  }
+
+  /** The other class files a study note cites (B, C). */
+  async function loadOthers(map: Record<string, string>) {
+    const entries = Object.entries(map).filter(([k]) => k !== 'A');
+    if (!entries.length) return setOthers({});
+    const { data } = await supabase.from('files').select('id, title, mime, page_paths, storage_path').in('id', entries.map(([, v]) => v));
+    const out: typeof others = {};
+    for (const [k, fid] of entries) {
+      const f = (data ?? []).find((d) => d.id === fid);
+      if (!f) continue; // deleted since; its pieces still show, labelled as another file
+      const s = await signed(f);
+      out[k] = { id: f.id, title: f.title ?? 'Untitled', kind: kindOf(f), urls: s.urls, original: s.original };
+    }
+    setOthers(out);
   }
 
   useEffect(() => {
@@ -66,8 +96,12 @@ export default function FilePage() {
   }, [id]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/vault'));
-  const isImage = file?.mime?.startsWith('image/');
-  const sourceKind: 'images' | 'pdf' | 'text' = isImage ? 'images' : file?.mime === 'application/pdf' ? 'pdf' : 'text';
+  const sourceKind = file ? kindOf(file) : 'text';
+  const isImage = sourceKind === 'images';
+  const sources: NoteSources = {
+    A: { title: file?.title ?? 'Your note', thumbs: isImage ? urls : [], kind: sourceKind },
+    ...Object.fromEntries(Object.entries(others).map(([k, o]) => [k, { title: o.title, thumbs: o.kind === 'images' ? o.urls : [], kind: o.kind }])),
+  };
   const showOriginal = !note || tab === 'original';
 
   async function organize() {
@@ -82,10 +116,18 @@ export default function FilePage() {
     } else setNotice(organizeMessage(r));
   }
 
-  function openPage(p: number) {
-    if (sourceKind === 'images') setViewPage(p);
-    else if (sourceKind === 'pdf' && urls[0]) Linking.openURL(`${urls[0]}#page=${p}`);
-    else setTab('original');
+  function openPage(key: string, p: number) {
+    if (key === 'A') {
+      if (sourceKind === 'images') setViewer({ urls, page: p });
+      else if (sourceKind === 'pdf' && original) Linking.openURL(`${original}#page=${p}`);
+      else setTab('original');
+      return;
+    }
+    const o = others[key];
+    if (!o) return;
+    if (o.kind === 'images') setViewer({ urls: o.urls, page: p });
+    else if (o.kind === 'pdf' && o.original) Linking.openURL(`${o.original}#page=${p}`);
+    else router.push({ pathname: '/file/[id]', params: { id: o.id } });
   }
 
   return (
@@ -123,14 +165,14 @@ export default function FilePage() {
           ) : file.status === 'ready' && file.doc_type !== 'syllabus' ? (
             <Card style={{ gap: 12 }}>
               <Text variant="title">Organize this note?</Text>
-              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly rewrites it as a clean outline, with each part linked to the page it came from. Your original stays as it is.</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly turns it into a study guide using your note and this class’s files. Every part is checked against your pages and linked to where it came from. Your original stays as it is.</Text>
               <Button label={organizing ? 'Organizing…' : 'Organize it for me'} disabled={organizing} onPress={organize} style={{ alignSelf: 'flex-start' }} />
             </Card>
           ) : null}
 
           {note && tab === 'organized' ? (
             <View style={{ gap: 12 }}>
-              <OrganizedNote note={note} pageThumbs={isImage ? urls : []} sourceKind={sourceKind} onOpenPage={openPage} />
+              <OrganizedNote note={note} sources={sources} onOpenPage={openPage} />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Button label="Copy outline" variant="secondary" onPress={async () => { await Clipboard.setStringAsync(toOutline(note)); setNotice('Outline copied'); }} style={{ minHeight: 44 }} />
                 <Button label={organizing ? 'Organizing…' : 'Redo'} variant="secondary" disabled={organizing} onPress={organize} style={{ minHeight: 44 }} />
@@ -144,9 +186,10 @@ export default function FilePage() {
               {urls.map((u, i) => (
                 <Image key={u} source={{ uri: u }} accessibilityLabel={`Page ${i + 1}`} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 18, backgroundColor: colors.surface }} resizeMode="contain" />
               ))}
+              {file.mime === 'application/pdf' && original ? <Button label="Open the PDF" variant="secondary" onPress={() => Linking.openURL(original)} /> : null}
             </View>
-          ) : showOriginal && urls.length ? (
-            <Button label="Open the original" variant="secondary" onPress={() => Linking.openURL(urls[0])} />
+          ) : showOriginal && (original || urls.length) ? (
+            <Button label="Open the original" variant="secondary" onPress={() => Linking.openURL(original ?? urls[0])} />
           ) : null}
 
           {showOriginal && file.text && !isImage ? (
@@ -195,7 +238,7 @@ export default function FilePage() {
             <Button label="Delete file" variant="ghost" onPress={() => setConfirmDelete(true)} />
           )}
           {notice ? <Text variant="sub" accessibilityRole="alert" style={{ textAlign: 'center' }}>{notice}</Text> : null}
-          <PageViewer urls={urls} page={viewPage} onClose={() => setViewPage(null)} onPage={setViewPage} />
+          <PageViewer urls={viewer?.urls ?? []} page={viewer?.page ?? null} onClose={() => setViewer(null)} onPage={(n) => setViewer((v) => (v ? { ...v, page: n } : v))} />
         </>
       )}
     </ScrollView>
