@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { colors, font } from '@/theme/tokens';
+import { Card } from '@/ui/Card';
+import { Icon, type IconName } from '@/ui/icons';
+import { Text } from '@/ui/Text';
+import { filterFiles, FOLDERS, type VaultClass, type VaultFile } from './model';
+
+type Props = {
+  classes: VaultClass[];
+  files: VaultFile[];
+  query: string;
+  onAccept: (file: VaultFile, classId: string) => void;
+  onOpen: (file: VaultFile) => void;
+};
+
+const iconFor = (f: VaultFile): IconName => (f.mime?.startsWith('image/') ? 'camera' : f.mime === 'text/plain' ? 'text' : 'file');
+const label = (c?: VaultClass) => (c ? c.code ?? c.name : '');
+
+function FileRow({ f, onOpen, first }: { f: VaultFile; onOpen: (f: VaultFile) => void; first?: boolean }) {
+  const note = f.status === 'processing' ? 'Reading…' : f.status === 'failed' ? 'Couldn’t read this' : f.topics.slice(0, 3).join(', ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={f.title}
+      onPress={() => onOpen(f)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: first ? 0 : 1, borderTopColor: '#ECECEA' }}
+    >
+      <Icon name={iconFor(f)} size={18} color={colors.ash} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text style={{ fontSize: 15, fontFamily: font.medium }} numberOfLines={1}>{f.title}</Text>
+        {note ? <Text variant="sub" numberOfLines={1}>{note}</Text> : null}
+      </View>
+      <Icon name="chevron" size={16} color={colors.mist} />
+    </Pressable>
+  );
+}
+
+export function VaultList({ classes, files, query, onAccept, onOpen }: Props) {
+  const shown = filterFiles(files, classes, query);
+  const searching = query.trim().length > 0;
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const byId = new Map(classes.map((c) => [c.id, c]));
+  const unsorted = shown.filter((f) => !f.class_id || !byId.has(f.class_id));
+
+  if (searching && shown.length === 0) {
+    return <Card><Text variant="sub" style={{ fontSize: 14 }}>Nothing matches “{query.trim()}”.</Text></Card>;
+  }
+
+  return (
+    <View style={{ gap: 14 }}>
+      {unsorted.length ? (
+        <View style={{ gap: 10 }}>
+          <Text variant="label" style={{ paddingHorizontal: 4 }}>Unsorted</Text>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {unsorted.map((f, k) => {
+              const s = f.suggested_class_id ? byId.get(f.suggested_class_id) : undefined;
+              return (
+                <View key={f.id} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#ECECEA' }}>
+                  <FileRow f={f} onOpen={onOpen} first />
+                  {s ? (
+                    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12, marginTop: -4 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Is this ${label(s)}?`}
+                        onPress={() => onAccept(f, s.id)}
+                        style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.ink, justifyContent: 'center' }}
+                      >
+                        <Text style={{ color: colors.inkText, fontSize: 13, fontFamily: font.semibold }}>Is this {label(s)}?</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </Card>
+        </View>
+      ) : null}
+
+      {classes.map((c) => {
+        const mine = shown.filter((f) => f.class_id === c.id);
+        if (searching && !mine.length) return null;
+        const expanded = searching || open[c.id] || classes.length <= 2;
+        return (
+          <Card key={c.id} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${label(c)}, ${mine.length} files`}
+              accessibilityState={{ expanded }}
+              onPress={() => setOpen((o) => ({ ...o, [c.id]: !expanded }))}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}
+            >
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="vault" size={17} color={colors.inkText} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="title" style={{ fontSize: 16 }}>{label(c)}</Text>
+                {c.code ? <Text variant="sub" numberOfLines={1}>{c.name}</Text> : null}
+              </View>
+              <Text variant="sub" numberOfLines={1}>{mine.length} {mine.length === 1 ? 'file' : 'files'}</Text>
+            </Pressable>
+            {expanded
+              ? FOLDERS.map((fo) => {
+                  const inFolder = mine.filter((f) => f.folder === fo.key);
+                  if (!inFolder.length) return null;
+                  return (
+                    <View key={fo.key} style={{ borderTopWidth: 1, borderTopColor: '#ECECEA' }}>
+                      <Text variant="sub" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, fontFamily: font.semibold }}>
+                        {fo.label} ({inFolder.length})
+                      </Text>
+                      {inFolder.map((f) => <FileRow key={f.id} f={f} onOpen={onOpen} first />)}
+                    </View>
+                  );
+                })
+              : null}
+            {expanded && !mine.length ? <Text variant="sub" style={{ paddingHorizontal: 16, paddingBottom: 16 }}>Nothing here yet. Add slides or notes and they’ll land here.</Text> : null}
+          </Card>
+        );
+      })}
+    </View>
+  );
+}

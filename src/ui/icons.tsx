@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron';
+export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash';
 
 const paths: Record<IconName, React.ReactNode> = {
   today: <><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></>,
@@ -17,6 +17,8 @@ const paths: Record<IconName, React.ReactNode> = {
   text: <Path d="M5 6h14M5 11h14M5 16h9" />,
   calendar: <><Path d="M4 6.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><Path d="M4 10h16M8.5 2.5v4M15.5 2.5v4" /></>,
   chevron: <Path d="m9 6 6 6-6 6" />,
+  search: <><Circle cx="11" cy="11" r="6.5" /><Path d="m16 16 4.5 4.5" /></>,
+  trash: <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
 };
 
 export function Icon({ name, size = 20, color = '#000000', strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
