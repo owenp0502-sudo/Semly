@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import type { Suggestion } from './Suggestions';
 import { buildRuler, heaviestWeek, termRange, todayIso, weekOf, type Range, type RulerWeek } from './weeks';
 
 export type ClassRow = {
@@ -30,6 +31,7 @@ export type Semester = {
   termName: string | null;
   classes: ClassRow[];
   items: ItemRow[];
+  suggestions: Suggestion[];
   range: Range | null;
   ruler: RulerWeek[];
   heaviest: number | null;
@@ -46,13 +48,16 @@ export function useSemester(): Semester {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [items, setItems] = useState<ItemRow[]>([]);
   const [terms, setTerms] = useState<TermRow[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
   const refresh = useCallback(async () => {
-    const [c, i, t] = await Promise.all([
+    const [c, i, t, sg] = await Promise.all([
       supabase.from('classes').select('id, code, name, grade_target, meeting_info, professor, term_id').order('code'),
       supabase.from('items').select('id, class_id, title, type, due_at, week, weight, needs_confirmation, status').order('due_at', { nullsFirst: false }),
       supabase.from('terms').select('id, name, starts_on, ends_on'),
+      supabase.from('suggestions').select('id, item_id, field, old_value, new_value, source_file_id').eq('status', 'pending'),
     ]);
+    setSuggestions((sg.data as Suggestion[]) ?? []);
     setClasses((c.data as ClassRow[]) ?? []);
     setItems((i.data as ItemRow[]) ?? []);
     setTerms((t.data as TermRow[]) ?? []);
@@ -79,6 +84,7 @@ export function useSemester(): Semester {
       termName: terms[0]?.name ?? null,
       classes,
       items,
+      suggestions,
       range,
       ruler,
       heaviest: heaviestWeek(ruler),
@@ -87,5 +93,5 @@ export function useSemester(): Semester {
       classById: (id: string) => map.get(id),
       refresh,
     };
-  }, [loading, classes, items, terms, refresh]);
+  }, [loading, classes, items, terms, suggestions, refresh]);
 }

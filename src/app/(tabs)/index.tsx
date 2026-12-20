@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { dueHeadline, fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
+import { Suggestions } from '@/features/semester/Suggestions';
 import { dueOn, useSemester } from '@/features/semester/useSemester';
 import { weekOf } from '@/features/semester/weeks';
 import { colors, font } from '@/theme/tokens';
@@ -74,6 +75,8 @@ export default function Today() {
           </Card>
         </Pressable>
       ) : null}
+
+      <Suggestions items={s.items} suggestions={s.suggestions} onDone={s.refresh} />
 
       {toConfirm.length > 0 ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/semester')} style={{ borderWidth: 1.5, borderColor: colors.ink, borderRadius: 22, padding: 18, gap: 4 }}>
