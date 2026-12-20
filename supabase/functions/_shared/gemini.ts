@@ -65,3 +65,37 @@ export async function extractDocument(input: ExtractInput, classes: { code: stri
   const text = json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
   return JSON.parse(text);
 }
+
+const ORGANIZE_PROMPT = `You reorganize one student's class notes and return JSON only.
+
+The note arrives as pages (photos or a PDF, page 1 first) or as plain text (all page 1).
+Return exactly:
+{ "title": string, "sections": [ { "heading": string, "lines": [ { "text": string, "depth": 0|1|2|3 } ], "pages": [number] } ] }
+
+Rules:
+- Use only what is in the note. Never add facts, examples or explanations that are not written there.
+- Group related points under clear headings, in a sensible teaching order. Merge repeats.
+- Lines are short phrases, not paragraphs. Nest each point under the point that leads into it (depth 0 to 3).
+- "pages" lists the page numbers each section's content came from.
+- Anything you cannot read becomes the exact text "[couldn't read]". Keep the student's own terms, names, numbers and formulas exactly.
+- "title" is the note's overall topic in a few words.`;
+
+async function callGemini(parts: unknown[]): Promise<unknown> {
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) throw new Error('no_api_key');
+  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash';
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }),
+  });
+  if (!res.ok) throw new Error(`ai_error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = await res.json();
+  const text = json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
+  return JSON.parse(text);
+}
+
+export async function organizeNote(input: ExtractInput): Promise<unknown> {
+  const docs = input.parts.flatMap((p, i) => ('text' in p ? [{ text: p.text }] : [{ text: `Page ${i + 1}:` }, { inline_data: { mime_type: p.mime, data: p.base64 } }]));
+  return callGemini([{ text: ORGANIZE_PROMPT }, ...docs]);
+}

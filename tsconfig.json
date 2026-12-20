@@ -24,6 +24,7 @@
     "supabase/functions/*/index.ts",
     "supabase/functions/_shared/gemini.ts",
     "supabase/functions/_shared/docx.ts",
-    "supabase/functions/_shared/cors.ts"
+    "supabase/functions/_shared/cors.ts",
+    "supabase/functions/organize/index.ts"
   ]
 }

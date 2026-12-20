@@ -20,6 +20,7 @@ export type Profile = {
   plan: Plan;
   stripe_customer_id: string | null;
   calendar_token: string;
+  auto_organize?: boolean;
   created_at: string;
 };
 
@@ -28,6 +29,6 @@ export type ProfileUpdate = Partial<
   Pick<
     Profile,
     | 'name' | 'school' | 'year' | 'major' | 'goals' | 'struggles' | 'work_hours'
-    | 'reminder_lead' | 'notify_email' | 'notify_push' | 'onboarded_at' | 'timezone'
+    | 'reminder_lead' | 'notify_email' | 'notify_push' | 'onboarded_at' | 'timezone' | 'auto_organize'
   >
 >;
