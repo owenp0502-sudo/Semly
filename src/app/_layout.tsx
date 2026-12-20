@@ -1,3 +1,4 @@
+import '@/features/auth/authError'; // reads a failed sign-in from the address before routing moves on
 import {
   SchibstedGrotesk_400Regular,
   SchibstedGrotesk_500Medium,
