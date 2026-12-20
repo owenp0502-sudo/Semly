@@ -9,6 +9,8 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon, type IconName } from '@/ui/icons';
 import { Text } from '@/ui/Text';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { organizeFile, organizeMessage, shouldAutoOrganize } from '@/features/notes/organizeActions';
 import { messageFor } from './messages';
 import { ACCEPTED, addUpload, runIngest, type AddInput, type AddOutcome, type PickedFile } from './upload';
 
@@ -58,10 +60,24 @@ export function AddFlow() {
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>({ kind: 'choose' });
   const [text, setText] = useState('');
+  const { profile } = useAuth();
+  const [organizeNote, setOrganizeNote] = useState<string | null>(null);
+
+  async function organizeAndOpen(fileId: string) {
+    setPhase({ kind: 'working', label: 'Organizing your note…' });
+    const r = await organizeFile(fileId);
+    if (r.status === 'ready') router.replace(`/file/${fileId}`);
+    else {
+      setOrganizeNote(organizeMessage(r));
+      setPhase({ kind: 'done', fileId, outcome: { status: 'filed', classId: null, suggestedClassId: null, folder: 'notes', title: '', suggestions: 0 } });
+    }
+  }
 
   async function run(input: AddInput, label: string) {
+    setOrganizeNote(null);
     setPhase({ kind: 'working', label });
     const { fileId, result } = await addUpload(input);
+    if (fileId && shouldAutoOrganize(profile, result)) return organizeAndOpen(fileId);
     setPhase({ kind: 'done', fileId, outcome: result });
   }
 
@@ -148,11 +164,31 @@ export function AddFlow() {
           );
         }
         if (typeof o !== 'string' && o.status === 'filed') {
+          if (organizeNote && phase.fileId)
+            return (
+              <View style={{ gap: 14 }}>
+                <Card><Text variant="title" accessibilityRole="alert">Your note is saved</Text><Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>{organizeNote}</Text></Card>
+                <Button label="Try again" onPress={() => organizeAndOpen(phase.fileId!)} />
+                <Button label="Open the note" variant="ghost" onPress={() => router.replace(`/file/${phase.fileId}`)} />
+              </View>
+            );
+          const isNote = o.folder === 'notes' && !!phase.fileId;
           return (
             <View style={{ gap: 14 }}>
               <Found lines={[m.title]} />
               <Text variant="sub" style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 4 }}>{m.body}</Text>
-              <Button label="Open my vault" onPress={() => router.replace('/vault')} />
+              {isNote ? (
+                <>
+                  <Card style={{ gap: 6 }}>
+                    <Text variant="title" style={{ fontSize: 16 }}>Want it organized?</Text>
+                    <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly can rewrite it as a clean outline, with each part linked to the page it came from. Your original stays as it is.</Text>
+                  </Card>
+                  <Button label="Organize it for me" onPress={() => organizeAndOpen(phase.fileId!)} />
+                  <Button label="Keep my version" variant="secondary" onPress={() => router.replace(`/file/${phase.fileId}`)} />
+                </>
+              ) : (
+                <Button label="Open my vault" onPress={() => router.replace('/vault')} />
+              )}
               <Button label="Add another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
             </View>
           );

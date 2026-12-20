@@ -14,7 +14,7 @@ export default function TabsLayout() {
   if (wide) {
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.paper }}>
-        <Sidebar active={active} onPress={go} onAdd={() => router.push('/add')} />
+        <Sidebar active={active} onPress={go} onAdd={() => router.push('/add')} onSettings={() => router.push('/settings')} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Slot />
         </View>

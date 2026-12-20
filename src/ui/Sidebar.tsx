@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { TABS, type TabName } from './tabs';
 import { Text } from './Text';
 
-export function Sidebar({ active, onPress, onAdd }: { active: TabName; onPress: (name: TabName) => void; onAdd: () => void }) {
+export function Sidebar({ active, onPress, onAdd, onSettings }: { active: TabName; onPress: (name: TabName) => void; onAdd: () => void; onSettings: () => void }) {
   return (
     <View style={{ width: 248, paddingVertical: 28, paddingHorizontal: 20, gap: 28 }}>
       <Text style={{ fontFamily: font.bold, fontSize: 24, letterSpacing: -1, paddingHorizontal: 14 }}>Semly</Text>
@@ -37,6 +37,11 @@ export function Sidebar({ active, onPress, onAdd }: { active: TabName; onPress: 
       >
         <Icon name="plus" size={16} strokeWidth={2.2} />
         <Text variant="label" style={{ fontSize: 14 }}>Add</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onSettings}
+        style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name="settings" size={19} color={colors.ash} />
+        <Text style={{ fontFamily: font.medium, fontSize: 15, color: colors.ash }}>Settings</Text>
       </Pressable>
     </View>
   );

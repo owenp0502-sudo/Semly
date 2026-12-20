@@ -2,7 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Clipboard from 'expo-clipboard';
+import { OrganizedNote } from '@/features/notes/OrganizedNote';
+import { deleteOrganized, organizeFile, organizeMessage } from '@/features/notes/organizeActions';
+import { PageViewer } from '@/features/notes/PageViewer';
 import { deleteFile, moveFile, renameFile } from '@/features/vault/fileActions';
+import { toOutline, type Organized } from '../../../supabase/functions/_shared/organize';
 import { FOLDERS, type VaultClass, type VaultFile } from '@/features/vault/model';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
@@ -32,12 +37,18 @@ export default function FilePage() {
   const [title, setTitle] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [note, setNote] = useState<Organized | null>(null);
+  const [tab, setTab] = useState<'organized' | 'original'>('organized');
+  const [organizing, setOrganizing] = useState(false);
+  const [viewPage, setViewPage] = useState<number | null>(null);
 
   async function load() {
-    const [f, c] = await Promise.all([
+    const [f, c, nv] = await Promise.all([
       supabase.from('files').select('*').eq('id', id).maybeSingle(),
       supabase.from('classes').select('id, code, name').order('code'),
+      supabase.from('note_versions').select('title, sections').eq('file_id', id).maybeSingle(),
     ]);
+    setNote((nv.data as Organized | null) ?? null);
     const row = f.data as Full | null;
     setFile(row);
     setTitle(row?.title ?? '');
@@ -56,6 +67,26 @@ export default function FilePage() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/vault'));
   const isImage = file?.mime?.startsWith('image/');
+  const sourceKind: 'images' | 'pdf' | 'text' = isImage ? 'images' : file?.mime === 'application/pdf' ? 'pdf' : 'text';
+  const showOriginal = !note || tab === 'original';
+
+  async function organize() {
+    if (!file) return;
+    setOrganizing(true);
+    setNotice(null);
+    const r = await organizeFile(file.id);
+    setOrganizing(false);
+    if (r.status === 'ready') {
+      setTab('organized');
+      load();
+    } else setNotice(organizeMessage(r));
+  }
+
+  function openPage(p: number) {
+    if (sourceKind === 'images') setViewPage(p);
+    else if (sourceKind === 'pdf' && urls[0]) Linking.openURL(`${urls[0]}#page=${p}`);
+    else setTab('original');
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
@@ -80,17 +111,45 @@ export default function FilePage() {
           ) : null}
           {file.topics.length ? <Text variant="sub" style={{ paddingHorizontal: 4 }}>{file.topics.join(', ')}</Text> : null}
 
-          {isImage && urls.length ? (
+          {note ? (
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: colors.surface, borderRadius: 24, padding: 4 }}>
+              {(['organized', 'original'] as const).map((k) => (
+                <Pressable key={k} accessibilityRole="tab" accessibilityLabel={k === 'organized' ? 'Organized' : 'Original'} accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
+                  style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: tab === k ? colors.ink : 'transparent' }}>
+                  <Text style={{ fontSize: 13, fontFamily: font.semibold, color: tab === k ? colors.inkText : colors.ink }}>{k === 'organized' ? 'Organized' : 'Original'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : file.status === 'ready' && file.doc_type !== 'syllabus' ? (
+            <Card style={{ gap: 12 }}>
+              <Text variant="title">Organize this note?</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Semly rewrites it as a clean outline, with each part linked to the page it came from. Your original stays as it is.</Text>
+              <Button label={organizing ? 'Organizing…' : 'Organize it for me'} disabled={organizing} onPress={organize} style={{ alignSelf: 'flex-start' }} />
+            </Card>
+          ) : null}
+
+          {note && tab === 'organized' ? (
+            <View style={{ gap: 12 }}>
+              <OrganizedNote note={note} pageThumbs={isImage ? urls : []} sourceKind={sourceKind} onOpenPage={openPage} />
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Button label="Copy outline" variant="secondary" onPress={async () => { await Clipboard.setStringAsync(toOutline(note)); setNotice('Outline copied'); }} style={{ minHeight: 44 }} />
+                <Button label={organizing ? 'Organizing…' : 'Redo'} variant="secondary" disabled={organizing} onPress={organize} style={{ minHeight: 44 }} />
+                <Button label="Remove organized version" variant="ghost" onPress={async () => { await deleteOrganized(file.id); setNote(null); }} style={{ minHeight: 44 }} />
+              </View>
+            </View>
+          ) : null}
+
+          {showOriginal && isImage && urls.length ? (
             <View style={{ gap: 10 }}>
               {urls.map((u, i) => (
                 <Image key={u} source={{ uri: u }} accessibilityLabel={`Page ${i + 1}`} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 18, backgroundColor: colors.surface }} resizeMode="contain" />
               ))}
             </View>
-          ) : urls.length ? (
+          ) : showOriginal && urls.length ? (
             <Button label="Open the original" variant="secondary" onPress={() => Linking.openURL(urls[0])} />
           ) : null}
 
-          {file.text && !isImage ? (
+          {showOriginal && file.text && !isImage ? (
             <Card>
               <Text variant="label">Text Semly read</Text>
               <Text style={{ fontSize: 14, lineHeight: 21 }}>{file.text.slice(0, 4000)}{file.text.length > 4000 ? '…' : ''}</Text>
@@ -136,6 +195,7 @@ export default function FilePage() {
             <Button label="Delete file" variant="ghost" onPress={() => setConfirmDelete(true)} />
           )}
           {notice ? <Text variant="sub" accessibilityRole="alert" style={{ textAlign: 'center' }}>{notice}</Text> : null}
+          <PageViewer urls={urls} page={viewPage} onClose={() => setViewPage(null)} onPage={setViewPage} />
         </>
       )}
     </ScrollView>

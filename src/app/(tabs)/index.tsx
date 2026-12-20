@@ -19,6 +19,15 @@ const todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', m
 
 function AddButton() {
   return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
+      onPress={() => router.push('/settings')}
+      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name="settings" />
+    </Pressable>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Add to Semly"
@@ -27,6 +36,7 @@ function AddButton() {
     >
       <Icon name="plus" color={colors.inkText} strokeWidth={2} />
     </Pressable>
+    </View>
   );
 }
 
