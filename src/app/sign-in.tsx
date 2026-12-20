@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Rise } from '@/ui/motion';
+import { RulerStrip } from '@/ui/RulerStrip';
 import { Text } from '@/ui/Text';
 
 function redirectTo(next: string) {
@@ -37,18 +39,20 @@ export default function SignIn() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper, paddingHorizontal: 20, paddingTop: 72, gap: 22, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-      <View style={{ gap: 10 }}>
-        <Text variant="sub">Save your plan</Text>
-        <Text variant="h1" accessibilityRole="header">Sign in to Semly</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.paper, paddingHorizontal: 20, paddingTop: 56, gap: 22, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+      <Text style={{ fontFamily: font.bold, fontSize: 20, letterSpacing: -0.5 }}>Semly</Text>
+      <RulerStrip weeks={[1, 1, 2, 1, 2, 1, 3, 4, 1, 2, 1, 2, 3, 1, 2, 4]} height={64} />
+      <Rise delay={300} style={{ gap: 10 }}>
+        <Text variant="display" accessibilityRole="header">Sign in to Semly</Text>
+        <Text variant="sub" style={{ fontSize: 15, lineHeight: 21 }}>Keep your semester and open it on any device.</Text>
+      </Rise>
       {state === 'sent' ? (
         <Card>
           <Text variant="title">Check your email</Text>
           <Text variant="sub" style={{ fontSize: 15, lineHeight: 21 }}>We sent a sign-in link to {email.trim()}. Open it on this device to continue.</Text>
         </Card>
       ) : (
-        <>
+        <Rise delay={450} style={{ gap: 22 }}>
           <Button label="Continue with Google" onPress={google} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
@@ -67,7 +71,7 @@ export default function SignIn() {
             style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: 18, backgroundColor: colors.surface, fontSize: 17, fontFamily: font.medium, color: colors.ink }}
           />
           <Button label={state === 'sending' ? 'Sending…' : 'Email me a sign-in link'} variant="secondary" disabled={!valid || state === 'sending'} onPress={sendLink} />
-        </>
+        </Rise>
       )}
       {error ? <Text accessibilityRole="alert" style={{ color: colors.ink, fontFamily: font.semibold }}>{error}</Text> : null}
     </View>
