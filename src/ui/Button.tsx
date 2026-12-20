@@ -1,5 +1,6 @@
-import { Pressable, type ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import { colors, font } from '@/theme/tokens';
+import { Pressy } from './motion';
 import { Text } from './Text';
 
 type Props = {
@@ -20,13 +21,13 @@ const look = {
 export function Button({ label, onPress, variant = 'primary', disabled, style }: Props) {
   const l = look[variant];
   return (
-    <Pressable
+    <Pressy
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         {
           minHeight: 52,
           paddingHorizontal: 20,
@@ -36,12 +37,12 @@ export function Button({ label, onPress, variant = 'primary', disabled, style }:
           backgroundColor: l.bg,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
+          opacity: disabled ? 0.35 : 1,
         },
         style,
       ]}
     >
       <Text style={{ fontFamily: font.semibold, fontSize: 15, color: l.fg }}>{label}</Text>
-    </Pressable>
+    </Pressy>
   );
 }

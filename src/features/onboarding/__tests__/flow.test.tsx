@@ -54,3 +54,35 @@ test('resumes on the saved step after a reload', async () => {
   await render(ui());
   expect(await screen.findByText('What do you want this semester?')).toBeTruthy();
 });
+
+test('the semester card builds as you answer and doubles as progress', async () => {
+  await render(ui());
+  await screen.findByText('What should we call you?');
+  expect(screen.getByText('Your semester')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Your first name'), 'Ana');
+  expect(screen.getByText('Ana’s semester')).toBeTruthy();
+  expect(screen.getByRole('progressbar')).toHaveProp('accessibilityValue', { min: 0, max: 7, now: 1 });
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await screen.findByText('Where do you go to school?');
+  expect(screen.getByRole('progressbar')).toHaveProp('accessibilityValue', { min: 0, max: 7, now: 2 });
+});
+
+test('goals show up on the card as you pick them', async () => {
+  await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ index: 3, answers: { name: 'Ana', goals: [], struggles: [] }, done: false }));
+  await render(ui());
+  await screen.findByText('What do you want this semester?');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Do better on exams' }));
+  expect(screen.getByRole('checkbox', { name: 'Do better on exams' })).toBeChecked();
+  expect(screen.getByText('Better exams')).toBeTruthy();
+});
+
+test('the offer compares Free and Pro and never shows a placeholder price', async () => {
+  await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ index: 6, answers: { name: 'Ana', goals: [], struggles: [] }, done: false }));
+  await render(ui());
+  await screen.findByText('When should we remind you?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+  expect(await screen.findByText('Free')).toBeTruthy();
+  expect(screen.getByText('Pro')).toBeTruthy();
+  expect(screen.queryByText(/\[PRICE\]/)).toBeNull();
+});

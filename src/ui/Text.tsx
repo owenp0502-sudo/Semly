@@ -1,9 +1,10 @@
 import { Text as RNText, type TextProps, type TextStyle } from 'react-native';
 import { colors, font } from '@/theme/tokens';
 
-type Variant = 'h1' | 'h2' | 'title' | 'body' | 'label' | 'sub' | 'small';
+type Variant = 'display' | 'h1' | 'h2' | 'title' | 'body' | 'label' | 'sub' | 'small';
 
 const styles: Record<Variant, TextStyle> = {
+  display: { fontFamily: font.bold, fontSize: 44, lineHeight: 46, letterSpacing: -1.8, color: colors.ink },
   h1: { fontFamily: font.bold, fontSize: 34, lineHeight: 36, letterSpacing: -1.2, color: colors.ink },
   h2: { fontFamily: font.bold, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: colors.ink },
   title: { fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, color: colors.ink },
