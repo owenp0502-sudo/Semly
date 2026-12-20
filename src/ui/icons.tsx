@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings';
+export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings' | 'trend' | 'target' | 'award' | 'leaf' | 'book' | 'flag' | 'briefcase' | 'bulb' | 'bell' | 'school' | 'spark';
 
 const paths: Record<IconName, React.ReactNode> = {
   today: <><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></>,
@@ -19,6 +19,17 @@ const paths: Record<IconName, React.ReactNode> = {
   chevron: <Path d="m9 6 6 6-6 6" />,
   search: <><Circle cx="11" cy="11" r="6.5" /><Path d="m16 16 4.5 4.5" /></>,
   settings: <><Circle cx="12" cy="12" r="3" /><Path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  trend: <Path d="M3.5 17.5 9 12l3.5 3.5 8-8M15 7.5h5.5V13" />,
+  target: <><Circle cx="12" cy="12" r="8.5" /><Circle cx="12" cy="12" r="4.5" /><Circle cx="12" cy="12" r="0.8" /></>,
+  award: <><Circle cx="12" cy="9" r="5.5" /><Path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" /></>,
+  leaf: <><Path d="M5 19c0-8 5-13.5 15-14-0.5 10-6 15-14 15" /><Path d="M5 19 13 11" /></>,
+  book: <><Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><Path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5" /></>,
+  flag: <><Path d="M5 21V4" /><Path d="M5 4.5h12l-2.5 4 2.5 4H5" /></>,
+  briefcase: <><Path d="M3.5 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><Path d="M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5M3.5 12.5h17" /></>,
+  bulb: <><Path d="M9 17.5h6M10 21h4" /><Path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></>,
+  bell: <><Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><Path d="M10 21h4" /></>,
+  school: <><Path d="M3 10 12 4.5 21 10" /><Path d="M5 10v9M19 10v9M9.5 19v-5h5v5M3 19.5h18" /></>,
+  spark: <Path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
   trash: <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
 };
 
