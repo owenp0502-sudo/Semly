@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
+import { takeAuthError } from '@/features/auth/authError';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -17,7 +18,7 @@ export default function SignIn() {
   const { next = '/' } = useLocalSearchParams<{ next?: string }>();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => takeAuthError());
   const valid = /^\S+@\S+\.\S+$/.test(email.trim());
 
   async function sendLink() {
