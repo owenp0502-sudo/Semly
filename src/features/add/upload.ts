@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { renderPdfPages } from './pdfPages';
 
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -60,17 +61,46 @@ export async function addUpload(input: AddInput): Promise<{ fileId?: string; res
   if (insErr || !row) return { result: { status: 'failed', reason: 'unreadable' } };
   const fileId: string = row.id;
 
+  const fail = async (e: unknown) => {
+    await supabase.from('files').update({ status: 'failed', error: `upload: ${String(e)}`.slice(0, 500) }).eq('id', fileId);
+    return { fileId, result: { status: 'failed', reason: 'unreadable' } as IngestResult };
+  };
+  const put = async (path: string, blob: Blob, contentType: string) => {
+    const { error } = await supabase.storage.from('vault').upload(path, blob, { contentType, upsert: true });
+    if (error) throw new Error(error.message);
+  };
+
+  // A PDF keeps the original, plus page images for cropping and thumbnails when the browser can render them
+  if (input.files.length === 1 && first.mime === 'application/pdf') {
+    const original = `${userId}/${fileId}/0-${safe(first.name)}`;
+    try {
+      await put(original, await (await fetch(first.uri)).blob(), first.mime);
+    } catch (e) {
+      return fail(e);
+    }
+    const pages: string[] = [];
+    try {
+      const images = await renderPdfPages(first.uri);
+      for (const [i, img] of images.entries()) {
+        const path = `${userId}/${fileId}/${i + 1}-page.jpg`;
+        await put(path, img, 'image/jpeg');
+        pages.push(path);
+      }
+    } catch {
+      pages.length = 0; // page images are a bonus; the PDF alone still scans
+    }
+    await supabase.from('files').update({ storage_path: original, page_paths: pages }).eq('id', fileId);
+    return { fileId, result: await runIngest(fileId) };
+  }
+
   const paths: string[] = [];
   for (const [i, f] of input.files.entries()) {
     const path = `${userId}/${fileId}/${i + 1}-${safe(f.name)}`;
     try {
-      const blob = await (await fetch(f.uri)).blob();
-      const { error } = await supabase.storage.from('vault').upload(path, blob, { contentType: f.mime, upsert: true });
-      if (error) throw new Error(error.message);
+      await put(path, await (await fetch(f.uri)).blob(), f.mime);
       paths.push(path);
     } catch (e) {
-      await supabase.from('files').update({ status: 'failed', error: `upload: ${String(e)}`.slice(0, 500) }).eq('id', fileId);
-      return { fileId, result: { status: 'failed', reason: 'unreadable' } };
+      return fail(e);
     }
   }
   await supabase.from('files').update({ storage_path: paths[0], page_paths: paths }).eq('id', fileId);

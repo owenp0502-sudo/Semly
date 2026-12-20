@@ -17,10 +17,15 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
+const mockRender = jest.fn((_u: string) => Promise.resolve([] as unknown[]));
+jest.mock('../pdfPages', () => ({ renderPdfPages: (u: string) => mockRender(u) }));
+
 global.fetch = jest.fn(() => Promise.resolve({ blob: () => Promise.resolve('BLOB') })) as never;
 
 beforeEach(() => {
   [mockInsert, mockUpdate, mockUpload, mockInvoke].forEach((m) => m.mockReset());
+  mockRender.mockReset();
+  mockRender.mockResolvedValue([]);
   mockInsert.mockResolvedValue({ data: { id: 'f1' }, error: null });
   mockUpdate.mockResolvedValue({ error: null });
   mockUpload.mockResolvedValue({ error: null });
@@ -71,4 +76,19 @@ test('a function error is an ai_error', async () => {
   mockInvoke.mockResolvedValue({ data: null, error: { message: 'boom' } });
   const r = await addUpload({ kind: 'files', files: [pdf] });
   expect(r.result).toEqual({ status: 'failed', reason: 'ai_error' });
+});
+
+test('a PDF keeps the original and adds page images', async () => {
+  mockRender.mockResolvedValue(['JPEG1', 'JPEG2']);
+  await addUpload({ kind: 'files', files: [pdf] });
+  expect(mockUpload).toHaveBeenCalledTimes(3);
+  expect(mockUpload.mock.calls[0][0]).toBe('u1/f1/0-syllabus.pdf');
+  expect(mockUpload.mock.calls[1][2]).toMatchObject({ contentType: 'image/jpeg' });
+  expect(mockUpdate).toHaveBeenCalledWith({ storage_path: 'u1/f1/0-syllabus.pdf', page_paths: ['u1/f1/1-page.jpg', 'u1/f1/2-page.jpg'] }, 'f1');
+});
+
+test('a PDF that fails to render still uploads as a PDF', async () => {
+  await addUpload({ kind: 'files', files: [pdf] });
+  expect(mockUpload).toHaveBeenCalledTimes(1);
+  expect(mockUpdate).toHaveBeenCalledWith({ storage_path: 'u1/f1/0-syllabus.pdf', page_paths: [] }, 'f1');
 });
