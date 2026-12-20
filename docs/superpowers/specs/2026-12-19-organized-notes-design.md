@@ -17,3 +17,10 @@ Students' notes are messy. When a note lands in the vault, Semly can rewrite it 
 
 ## Non-goals
 Spot-level highlighting; editing the organized version line by line (v1 offers redo and delete).
+
+## Revision (2026-12-19): study-guide quality, evidence required
+- Organized notes become a study guide: title, 2–3 line summary, sections with key-term callouts, dash-outline points, marked examples, comparison tables, step lists and cropped visuals.
+- Sources: the note itself plus up to 2 related files from the same class (lecture slides, notes, study guides), chosen by shared topics.
+- **Evidence rule (non-negotiable):** every point, term, example, table row, step and figure carries a reference (which source, which page) and a short verbatim quote. Before saving, each quote is checked against Semly's separate transcription of that file; anything that fails is dropped, and the note shows how many parts were left out. Nothing is drawn or invented: visuals are crops of the student's own pages (the AI marks the box), tables and steps only rearrange verified text.
+- PDFs are turned into page images at upload on the web (first 40 pages) so slide visuals can be cropped and pages thumbnailed.
+- Known limit: when handwriting is very hard to read, both readings can agree on the same misreading; every piece keeps a tap-to-open page thumbnail so the student can check.
