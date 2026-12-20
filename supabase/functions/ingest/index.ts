@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
         const { data: blob, error } = await db.storage.from('vault').download(path);
         if (error || !blob) return fail('unreadable', error?.message);
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        const mime = blob.type || file.mime;
+        const mime = /\.jpe?g$/i.test(path) ? 'image/jpeg' : blob.type || file.mime;
         if (mime === DOCX || file.mime === DOCX) parts.push({ text: await docxToText(bytes) });
         else if (mime === 'text/plain') parts.push({ text: new TextDecoder().decode(bytes) });
         else parts.push({ mime, base64: encodeBase64(bytes) });
@@ -69,7 +69,9 @@ Deno.serve(async (req) => {
   } catch (e) {
     return fail(String(e).includes('no_api_key') ? 'no_api_key' : 'ai_error', String(e));
   }
-  const text = typeof raw?.text === 'string' ? raw.text.slice(0, MAX_TEXT) : null;
+  // Typed text and Word files are their own ground truth: keep the student's words, not a re-transcription
+  const ownText = input.parts.every((p) => 'text' in p) ? input.parts.map((p) => ('text' in p ? p.text : '')).join('\n\n').slice(0, MAX_TEXT) : null;
+  const text = ownText ?? (typeof raw?.text === 'string' ? raw.text.slice(0, MAX_TEXT) : null);
   const syl = raw?.kind === 'syllabus' && raw.syllabus && typeof raw.syllabus === 'object' ? (raw.syllabus as Record<string, unknown>) : null;
   const extraction = normalizeExtraction(syl && syl.course ? { isSyllabus: true, ...syl } : null);
 

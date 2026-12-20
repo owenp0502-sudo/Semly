@@ -16,6 +16,7 @@
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.0",
     "expo-status-bar": "~58.0.6",
+    "pdfjs-dist": "^5.7.284",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -39,7 +40,8 @@
     "web": "expo start --web",
     "test": "jest",
     "export:web": "expo export --platform web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node -e \"require('fs').copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\""
   },
   "private": true
 }

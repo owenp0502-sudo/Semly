@@ -1,7 +1,10 @@
 import type { AddOutcome } from '@/features/add/upload';
 import { supabase } from '@/lib/supabase';
 
-export type OrganizeResult = { status: 'ready'; title: string; sections: number } | { status: 'failed'; reason: 'no_api_key' | 'unreadable' | 'ai_error' };
+export type OrganizeResult =
+  | { status: 'ready'; title: string; sections: number; dropped?: number }
+  | { status: 'not_enough_evidence' }
+  | { status: 'failed'; reason: 'no_api_key' | 'unreadable' | 'ai_error' };
 
 export async function organizeFile(fileId: string): Promise<OrganizeResult> {
   try {
@@ -23,6 +26,7 @@ export function shouldAutoOrganize(profile: { auto_organize?: boolean } | null, 
 
 export function organizeMessage(r: OrganizeResult): string {
   if (r.status === 'ready') return '';
+  if (r.status === 'not_enough_evidence') return 'Semly couldn’t back up enough of this note with your files to organize it.';
   if (r.reason === 'no_api_key') return 'Semly’s AI isn’t switched on yet, so notes can’t be organized.';
   if (r.reason === 'unreadable') return 'Semly couldn’t read enough of this note to organize it.';
   return 'Organizing didn’t finish. Try again in a minute.';
