@@ -231,10 +231,14 @@ export function AddFlow() {
           <Icon name="close" size={22} />
         </Pressable>
       </View>
-      <View style={{ gap: 10, paddingHorizontal: 4 }}>
-        <Text variant="display" accessibilityRole="header">Add anything.{'\n'}Semly sorts it out.</Text>
-        <Text variant="sub" style={{ fontSize: 15 }}>Syllabi, slides, notes and assignments all go in the same place.</Text>
-      </View>
+      {phase.kind === 'choose' || phase.kind === 'paste' ? (
+        <View style={{ gap: 10, paddingHorizontal: 4 }}>
+          <Text variant="display" accessibilityRole="header" style={{ fontSize: 36, lineHeight: 38, letterSpacing: -1.4 }}>Add anything.{'\n'}Semly sorts it out.</Text>
+          <Text variant="sub" style={{ fontSize: 15 }}>Syllabi, slides, notes and assignments all go in the same place.</Text>
+        </View>
+      ) : phase.kind === 'working' ? (
+        <Text variant="h1" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>Reading it now</Text>
+      ) : null}
       {body}
     </ScrollView>
   );

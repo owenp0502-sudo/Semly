@@ -100,7 +100,7 @@ export default function Today() {
       {heavy && heavy.marks.length > 2 ? (
         <Card dark style={{ padding: 20, gap: 14 }}>
           <Text style={{ color: colors.inkText, fontSize: 20, lineHeight: 24, fontFamily: font.semibold, letterSpacing: -0.4 }}>
-            Week {heavy.n} has {heavy.marks.length} deadlines{heavyItems.length ? `, including ${heavyItems.slice(0, 2).map((i) => i.title.toLowerCase()).join(' and ')}` : ''}.
+            Week {heavy.n} has {heavy.marks.length} deadlines{heavyItems.length ? `, including ${[...new Set(heavyItems.map((i) => i.title.toLowerCase()))].slice(0, 2).join(' and ')}` : ''}.
           </Text>
           <Text style={{ color: colors.inkMuted, fontSize: 14 }}>It starts {fmtDay(heavy.start)}. Getting ahead the week before makes it easier.</Text>
           <Button label={`See week ${heavy.n}`} variant="inverse" onPress={() => router.push({ pathname: '/semester', params: { week: String(heavy.n) } })} style={{ alignSelf: 'flex-start' }} />
