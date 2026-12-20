@@ -2,7 +2,7 @@
 const RULES = `Rules:
 - Never invent anything. If a value is not in the document, use null.
 - Dates are YYYY-MM-DD. If a date has no year, use the term's year or the current school year.
-- "text" is a faithful plain-text transcription of the document's words (no commentary), up to about 8,000 words.`;
+- "text" is a faithful plain-text transcription of the document's words exactly as written (no commentary, no fixes), up to about 8,000 words. Start each page with its own line "[[page N]]", page 1 first.`;
 
 function prompt(classes: { code: string | null; name: string }[]): string {
   const list = classes.length ? classes.map((c) => `- ${[c.code, c.name].filter(Boolean).join(': ')}`).join('\n') : '- (none yet)';
@@ -98,4 +98,51 @@ async function callGemini(parts: unknown[]): Promise<unknown> {
 export async function organizeNote(input: ExtractInput): Promise<unknown> {
   const docs = input.parts.flatMap((p, i) => ('text' in p ? [{ text: p.text }] : [{ text: `Page ${i + 1}:` }, { inline_data: { mime_type: p.mime, data: p.base64 } }]));
   return callGemini([{ text: ORGANIZE_PROMPT }, ...docs]);
+}
+
+const STUDY_PROMPT = `You turn one student's class note into a study guide and return JSON only.
+
+You get sources, each labeled with a letter. Source A is the student's note. Sources B and C (if present) are the student's own files from the same class (lecture slides, other notes). Each source arrives as pages ("A page 1", "A page 2", ...) as images or text.
+
+Return exactly:
+{
+  "title": string,
+  "summary": [ { "text": string, "ref": Ref } ],
+  "sections": [ { "heading": string, "blocks": [Block] } ]
+}
+Ref = { "source": "A"|"B"|"C", "page": number, "quote": string }
+Block is one of:
+  { "type": "point", "text": string, "depth": 0|1|2|3, "ref": Ref }
+  { "type": "term", "term": string, "definition": string, "ref": Ref }
+  { "type": "example", "text": string, "ref": Ref }
+  { "type": "figure", "caption": string, "box": [ymin, xmin, ymax, xmax], "ref": Ref }
+  { "type": "table", "columns": [string], "rows": [ { "cells": [string], "ref": Ref } ] }
+  { "type": "steps", "items": [ { "text": string, "ref": Ref } ] }
+
+Evidence rules (every piece is checked by a program; anything that fails is deleted):
+- Every piece needs a ref. "quote" is copied word for word from that source page, at least 3 words (or the whole line if shorter), the full line or sentence the piece comes from.
+- The piece's own words must restate its quote: use the quote's words, numbers and names. Never add a fact, number, name, example or explanation that is not in the quote. Expanding an abbreviation is fine; adding meaning is not.
+- Never use general knowledge. If a source does not say it, leave it out.
+- Source A decides the topic. Use B and C only for points, examples, terms or figures about what A covers.
+
+What to build:
+- "summary": 1 to 3 short lines on what the note covers, each backed by a quote.
+- Sections in a sensible teaching order with clear headings; merge repeats; points are short phrases, nested under the point that leads into them.
+- "term" when a source defines a word. "example" when a source gives one. "steps" when a source lists a process in order. "table" when a source compares things side by side.
+- "figure" only for a real drawing, diagram, chart or labeled picture on an image page: "box" frames it on a 0-1000 scale of that page (top, left, bottom, right), and the quote is a label or caption printed in it. Never describe a figure you cannot see.
+- "title" is the note's topic in a few words.`;
+
+/** paged: one part per page; otherwise a single document (a PDF or text) whose own pages count from 1. */
+export type StudySourceInput = { key: string; title: string; parts: Part[]; paged: boolean };
+
+export async function organizeStudyNote(sources: StudySourceInput[]): Promise<unknown> {
+  const parts: unknown[] = [{ text: STUDY_PROMPT }];
+  for (const s of sources) {
+    parts.push({ text: `Source ${s.key}${s.key === 'A' ? ' (the note)' : ''}: "${s.title}"` });
+    s.parts.forEach((p, i) => {
+      parts.push({ text: s.paged ? `${s.key} page ${i + 1}:` : `${s.key} (whole document; its pages count from 1, and "[[page N]]" marks start pages):` });
+      parts.push('text' in p ? { text: p.text } : { inline_data: { mime_type: p.mime, data: p.base64 } });
+    });
+  }
+  return callGemini(parts);
 }

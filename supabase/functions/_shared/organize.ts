@@ -63,6 +63,8 @@ export function toOutline(o: Organized | StudyNote): string {
 // ---- Version 2: evidence-checked study notes ----
 
 export type Ref = { source: string; page: number; quote: string };
+/** A source the note may cite; images: false when its pages are not images (typed text, an unrendered PDF), so nothing can be cropped. */
+export type Src = { key: string; pages: number; images?: boolean };
 export type Box = [number, number, number, number];
 export type Block =
   | { type: 'point'; text: string; depth: Depth; ref: Ref }
@@ -78,7 +80,7 @@ export function isStudyNote(n: unknown): n is StudyNote {
   return !!n && typeof n === 'object' && (n as { version?: unknown }).version === 2;
 }
 
-function normRef(v: unknown, sources: { key: string; pages: number }[]): Ref | null {
+function normRef(v: unknown, sources: Src[]): Ref | null {
   const o = obj(v);
   const source = str(o.source);
   const page = Number(o.page);
@@ -96,7 +98,7 @@ function normBox(v: unknown): Box | null {
   return [ymin, xmin, ymax, xmax];
 }
 
-function normBlock(v: unknown, sources: { key: string; pages: number }[]): Block | null {
+function normBlock(v: unknown, sources: Src[]): Block | null {
   const o = obj(v);
   const ref = () => normRef(o.ref, sources);
   switch (o.type) {
@@ -121,7 +123,8 @@ function normBlock(v: unknown, sources: { key: string; pages: number }[]): Block
       const caption = str(o.caption);
       const r = ref();
       const box = normBox(o.box);
-      return caption && r && box ? { type: 'figure', caption, ref: r, box } : null;
+      const images = sources.find((s) => s.key === r?.source)?.images !== false;
+      return caption && r && box && images ? { type: 'figure', caption, ref: r, box } : null;
     }
     case 'table': {
       const columns = arr(o.columns).map(str).filter((c): c is string => !!c);
@@ -151,7 +154,7 @@ function normBlock(v: unknown, sources: { key: string; pages: number }[]): Block
   }
 }
 
-export function normalizeStudyNote(raw: unknown, sources: { key: string; pages: number }[]): StudyNote {
+export function normalizeStudyNote(raw: unknown, sources: Src[]): StudyNote {
   const r = obj(raw);
   const summary = arr(r.summary)
     .map((s) => {
@@ -191,4 +194,48 @@ function outlineV2(n: StudyNote): string {
     }
   });
   return out.join('\n') + '\n';
+}
+
+// ---- Sources for a study note: the note itself plus up to two related files from the same class ----
+
+export const MAX_SOURCE_PAGES = 20;
+const STUDY_KINDS = new Set(['lecture', 'notes', 'study_guide']);
+
+export type SourceFile = {
+  id: string;
+  class_id: string | null;
+  doc_type: string | null;
+  status: string;
+  topics: string[] | null;
+  page_paths: string[] | null;
+  text: string | null;
+  created_at: string;
+};
+export type PickedSource<F extends SourceFile> = { key: string; file: F; pages: number };
+
+/** Pages a file has: its page images, else the [[page N]] marks in its transcription, else one. */
+export function pageCount(f: Pick<SourceFile, 'page_paths' | 'text'>): number {
+  if (f.page_paths?.length) return f.page_paths.length;
+  const marks = (f.text ?? '').match(/\[\[page \d+\]\]/gi)?.length ?? 0;
+  return Math.max(1, marks);
+}
+
+export function pickSources<F extends SourceFile>(note: F, candidates: F[]): PickedSource<F>[] {
+  const out: PickedSource<F>[] = [{ key: 'A', file: note, pages: Math.min(pageCount(note), MAX_SOURCE_PAGES) }];
+  if (!note.class_id) return out;
+  const mine = new Set((note.topics ?? []).map((t) => t.toLowerCase().trim()));
+  const ranked = candidates
+    .filter((c) => c.id !== note.id && c.class_id === note.class_id && c.status === 'ready' && STUDY_KINDS.has(c.doc_type ?? ''))
+    .map((c) => ({ c, shared: (c.topics ?? []).filter((t) => mine.has(t.toLowerCase().trim())).length }))
+    .filter((x) => x.shared > 0)
+    .sort((a, b) => b.shared - a.shared || b.c.created_at.localeCompare(a.c.created_at));
+  let used = out[0].pages;
+  for (const { c } of ranked) {
+    if (out.length === 3) break;
+    const pages = pageCount(c);
+    if (used + pages > MAX_SOURCE_PAGES) continue;
+    out.push({ key: 'ABC'[out.length], file: c, pages });
+    used += pages;
+  }
+  return out;
 }
