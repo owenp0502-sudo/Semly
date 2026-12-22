@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { GhostClasses } from '@/features/semester/blank';
 import { calendarUrl, googleCalendarUrl, webcalUrl } from '@/features/semester/calendarLink';
 import { ConfirmItem } from '@/features/semester/ConfirmItem';
 import { fmtDay } from '@/features/semester/format';
@@ -13,7 +14,7 @@ import { weekOf } from '@/features/semester/weeks';
 import { colors } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { EmptyState } from '@/ui/EmptyState';
+import { Decor, GhostRows } from '@/ui/Ghost';
 import { Icon } from '@/ui/icons';
 import { Ruler } from '@/ui/Ruler';
 import { Rise } from '@/ui/motion';
@@ -40,7 +41,28 @@ export default function Semester() {
   if (s.classes.length === 0)
     return (
       <Screen title="Semester">
-        <EmptyState title="Your semester shows up here" body="Every deadline from your syllabi, week by week, with your heaviest weeks flagged." actionLabel="Add a syllabus" onAction={() => router.push('/add')} />
+        <Rise>
+          <Card style={{ paddingHorizontal: 10, gap: 14, borderRadius: 28 }}>
+            <View style={{ paddingHorizontal: 8, gap: 4 }}>
+              <Text variant="title">Every deadline, by week</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>One column per week. Deadlines stack up in it, so you see the heavy weeks coming.</Text>
+            </View>
+            <BlankRuler />
+            <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 8, flexWrap: 'wrap' }}>
+              <Legend h={3} label="Assignment" />
+              <Legend h={9} label="Exam or big paper" />
+            </View>
+            <Button label="Add a syllabus" onPress={() => router.push('/add')} style={{ marginTop: 4 }} />
+          </Card>
+        </Rise>
+        <Rise delay={100} style={{ gap: 10 }}>
+          <Text variant="title" style={{ paddingHorizontal: 4 }}>What’s due that week</Text>
+          <GhostRows />
+        </Rise>
+        <Rise delay={180} style={{ gap: 10 }}>
+          <Text variant="title" style={{ paddingHorizontal: 4 }}>Classes</Text>
+          <GhostClasses />
+        </Rise>
       </Screen>
     );
 
@@ -143,6 +165,20 @@ export default function Semester() {
         </Card>
       </View>
     </Screen>
+  );
+}
+
+/** The ruler with its weeks numbered and nothing on them. */
+function BlankRuler() {
+  return (
+    <Decor style={{ flexDirection: 'row', gap: 3 }}>
+      {Array.from({ length: 16 }, (_, i) => (
+        <View key={i} style={{ flex: 1, minWidth: 0, gap: 8, paddingHorizontal: 1 }}>
+          <View style={{ height: 96, borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.mist }} />
+          <Text numeric style={{ textAlign: 'center', fontSize: 10, color: colors.ash }}>{i + 1}</Text>
+        </View>
+      ))}
+    </Decor>
   );
 }
 

@@ -1,16 +1,27 @@
 import { supabase } from '@/lib/supabase';
-import { folderFor, type DocType } from '../../../supabase/functions/_shared/material';
+import { folderFor, kindIn, type DocType } from '../../../supabase/functions/_shared/material';
 
 export async function renameFile(id: string, title: string) {
   return supabase.from('files').update({ title: title.trim() }).eq('id', id);
 }
 
-export async function moveFile(id: string, classId: string | null, folder: string) {
-  return supabase.from('files').update({ class_id: classId, folder: classId ? folder : 'unsorted', suggested_class_id: null }).eq('id', id);
+type Movable = { id: string; doc_type: string | null };
+export type Placement = { class_id: string | null; folder: string; suggested_class_id: string | null; doc_type: string | null; sorted_by: 'semly' | 'student' };
+
+/** Stores a file where the student says. Scans leave it there from then on. */
+export async function moveFile(file: Movable, classId: string | null, folder: string) {
+  const to = classId ? folder : 'unsorted';
+  return supabase.from('files').update({ class_id: classId, folder: to, suggested_class_id: null, doc_type: kindIn(to, file.doc_type), sorted_by: 'student' }).eq('id', file.id);
 }
 
-export async function acceptClass(id: string, classId: string, docType: string | null) {
-  return moveFile(id, classId, folderFor((docType ?? 'other') as DocType, true));
+/** Puts a file back exactly where it was. */
+export async function putBack(id: string, was: Placement) {
+  const { class_id, folder, suggested_class_id, doc_type, sorted_by } = was;
+  return supabase.from('files').update({ class_id, folder, suggested_class_id, doc_type, sorted_by }).eq('id', id);
+}
+
+export async function acceptClass(file: Movable, classId: string) {
+  return moveFile(file, classId, folderFor((file.doc_type ?? 'other') as DocType, true));
 }
 
 /** Removes every stored page, then the row. The row goes even if storage cleanup fails. */

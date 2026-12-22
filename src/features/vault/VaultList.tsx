@@ -4,7 +4,7 @@ import { colors, font } from '@/theme/tokens';
 import { Card } from '@/ui/Card';
 import { Icon, type IconName } from '@/ui/icons';
 import { Text } from '@/ui/Text';
-import { filterFiles, FOLDERS, type VaultClass, type VaultFile } from './model';
+import { classLabel as label, filterFiles, FOLDERS, folderLabel, ownFolders, type VaultClass, type VaultFile } from './model';
 
 type Props = {
   classes: VaultClass[];
@@ -12,31 +12,35 @@ type Props = {
   query: string;
   onAccept: (file: VaultFile, classId: string) => void;
   onOpen: (file: VaultFile) => void;
+  onMove: (file: VaultFile) => void;
 };
 
 const iconFor = (f: VaultFile): IconName => (f.mime?.startsWith('image/') ? 'camera' : f.mime === 'text/plain' ? 'text' : 'file');
-const label = (c?: VaultClass) => (c ? c.code ?? c.name : '');
 
-function FileRow({ f, onOpen, first }: { f: VaultFile; onOpen: (f: VaultFile) => void; first?: boolean }) {
+function FileRow({ f, onOpen, onMove }: { f: VaultFile; onOpen: (f: VaultFile) => void; onMove: (f: VaultFile) => void }) {
   const note = f.status === 'processing' ? 'Reading…' : f.status === 'failed' ? 'Didn’t finish. Open it to try again.' : f.topics.slice(0, 3).join(', ');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={f.title}
-      onPress={() => onOpen(f)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: first ? 0 : 1, borderTopColor: '#ECECEA' }}
-    >
-      <Icon name={iconFor(f)} size={18} color={colors.ash} />
-      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text style={{ fontSize: 15, fontFamily: font.medium }} numberOfLines={1}>{f.title}</Text>
-        {note ? <Text variant="sub" numberOfLines={1}>{note}</Text> : null}
-      </View>
-      <Icon name="chevron" size={16} color={colors.mist} />
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={f.title}
+        onPress={() => onOpen(f)}
+        style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 16 }}
+      >
+        <Icon name={iconFor(f)} size={18} color={colors.ash} />
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <Text style={{ fontSize: 15, fontFamily: font.medium }} numberOfLines={1}>{f.title}</Text>
+          {note ? <Text variant="sub" numberOfLines={1}>{note}</Text> : null}
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Move ${f.title}`} onPress={() => onMove(f)} style={{ width: 52, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="move" size={19} color={colors.ash} />
+      </Pressable>
+    </View>
   );
 }
 
-export function VaultList({ classes, files, query, onAccept, onOpen }: Props) {
+export function VaultList({ classes, files, query, onAccept, onOpen, onMove }: Props) {
   const shown = filterFiles(files, classes, query);
   const searching = query.trim().length > 0;
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -57,16 +61,24 @@ export function VaultList({ classes, files, query, onAccept, onOpen }: Props) {
               const s = f.suggested_class_id ? byId.get(f.suggested_class_id) : undefined;
               return (
                 <View key={f.id} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#ECECEA' }}>
-                  <FileRow f={f} onOpen={onOpen} first />
-                  {s ? (
-                    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12, marginTop: -4 }}>
-                      <Pressable
+                  <FileRow f={f} onOpen={onOpen} onMove={onMove} />
+                  {classes.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 14 }}>
+                      {s ? <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Is this ${label(s)}?`}
                         onPress={() => onAccept(f, s.id)}
-                        style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.ink, justifyContent: 'center' }}
+                        style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.ink, justifyContent: 'center' }}
                       >
                         <Text style={{ color: colors.inkText, fontSize: 13, fontFamily: font.semibold }}>Is this {label(s)}?</Text>
+                      </Pressable> : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Choose where ${f.title} goes`}
+                        onPress={() => onMove(f)}
+                        style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.chip, justifyContent: 'center' }}
+                      >
+                        <Text style={{ fontSize: 13, fontFamily: font.semibold }}>{s ? 'Somewhere else' : 'Choose where it goes'}</Text>
                       </Pressable>
                     </View>
                   ) : null}
@@ -100,15 +112,15 @@ export function VaultList({ classes, files, query, onAccept, onOpen }: Props) {
               <Text variant="sub" numberOfLines={1}>{mine.length} {mine.length === 1 ? 'file' : 'files'}</Text>
             </Pressable>
             {expanded
-              ? FOLDERS.map((fo) => {
-                  const inFolder = mine.filter((f) => f.folder === fo.key);
+              ? [...FOLDERS.map((x) => x.key as string), ...ownFolders(mine), 'unsorted'].map((key) => {
+                  const inFolder = mine.filter((f) => f.folder === key);
                   if (!inFolder.length) return null;
                   return (
-                    <View key={fo.key} style={{ borderTopWidth: 1, borderTopColor: '#ECECEA' }}>
+                    <View key={key} style={{ borderTopWidth: 1, borderTopColor: '#ECECEA' }}>
                       <Text variant="sub" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, fontFamily: font.semibold }}>
-                        {fo.label} ({inFolder.length})
+                        {folderLabel(key)} ({inFolder.length})
                       </Text>
-                      {inFolder.map((f) => <FileRow key={f.id} f={f} onOpen={onOpen} first />)}
+                      {inFolder.map((f) => <FileRow key={f.id} f={f} onOpen={onOpen} onMove={onMove} />)}
                     </View>
                   );
                 })

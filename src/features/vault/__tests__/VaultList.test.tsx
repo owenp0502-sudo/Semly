@@ -4,7 +4,7 @@ import type { VaultFile } from '../model';
 
 const f = (over: Partial<VaultFile>): VaultFile => ({
   id: 'x', title: 'File', class_id: null, suggested_class_id: null, folder: 'unsorted', doc_type: 'other', topics: [],
-  status: 'ready', created_at: '2027-02-01T00:00:00Z', storage_path: null, page_paths: [], mime: 'text/plain', file_date: null, ...over,
+  status: 'ready', created_at: '2027-02-01T00:00:00Z', storage_path: null, page_paths: [], mime: 'text/plain', file_date: null, sorted_by: 'semly', ...over,
 });
 const classes = [{ id: 'c1', code: 'PLS 2010', name: 'Intro to Political Science' }];
 const files = [
@@ -15,14 +15,23 @@ const files = [
 
 test('Unsorted offers the suggested class in one tap', async () => {
   const onAccept = jest.fn();
-  await render(<VaultList classes={classes} files={files} query="" onAccept={onAccept} onOpen={() => {}} />);
+  await render(<VaultList classes={classes} files={files} query="" onAccept={onAccept} onOpen={() => {}} onMove={() => {}} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Is this PLS 2010?' }));
   expect(onAccept).toHaveBeenCalledWith(files[0], 'c1');
 });
 
 test('search keeps only matching files', async () => {
-  await render(<VaultList classes={classes} files={files} query="federal" onAccept={() => {}} onOpen={() => {}} />);
+  await render(<VaultList classes={classes} files={files} query="federal" onAccept={() => {}} onOpen={() => {}} onMove={() => {}} />);
   expect(screen.getByText('Federalism notes')).toBeTruthy();
   expect(screen.queryByText('Problem set 6')).toBeNull();
   expect(screen.queryByText('Lecture 7 photo')).toBeNull();
+});
+
+test('any file can be moved, and folders the student made are listed', async () => {
+  const onMove = jest.fn();
+  const lab = f({ id: 'l', title: 'Lab 2', class_id: 'c1', folder: 'Lab reports' });
+  await render(<VaultList classes={classes} files={[...files, lab]} query="" onAccept={() => {}} onOpen={() => {}} onMove={onMove} />);
+  expect(screen.getByText('Lab reports (1)')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Lab 2' }));
+  expect(onMove).toHaveBeenCalledWith(lab);
 });

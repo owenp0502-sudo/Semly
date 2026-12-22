@@ -92,3 +92,13 @@ test('a PDF that fails to render still uploads as a PDF', async () => {
   expect(mockUpload).toHaveBeenCalledTimes(1);
   expect(mockUpdate).toHaveBeenCalledWith({ storage_path: 'u1/f1/0-syllabus.pdf', page_paths: [] }, 'f1');
 });
+
+test('a place chosen before uploading is saved with the file, before the scan', async () => {
+  await addUpload({ kind: 'text', text: 'Week 3 reading' }, { class_id: 'c1', folder: 'Readings' });
+  expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ class_id: 'c1', folder: 'Readings', sorted_by: 'student' }));
+});
+
+test('left to Semly, nothing about the place is sent', async () => {
+  await addUpload({ kind: 'text', text: 'Week 3 reading' });
+  expect(mockInsert.mock.calls[0][0]).not.toHaveProperty('sorted_by');
+});

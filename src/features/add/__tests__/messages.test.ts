@@ -14,7 +14,7 @@ test('exact copy for each outcome', () => {
 
 test('filed uploads', () => {
   const base = { status: 'filed' as const, classId: null, suggestedClassId: null, folder: 'unsorted', title: 'Lecture 7', suggestions: 0 };
-  expect(messageFor(base)).toEqual({ title: 'Saved to Unsorted', body: 'Semly couldn’t tell which class this is for. Pick one in your vault.', retry: false });
+  expect(messageFor(base)).toEqual({ title: 'Saved to Unsorted', body: 'Semly couldn’t tell which class this is for. Pick one below, or later in your vault.', retry: false });
   expect(messageFor({ ...base, classId: 'c1', folder: 'lectures' })).toEqual({ title: 'Filed in Lectures', body: 'Lecture 7', retry: false });
   expect(messageFor({ ...base, classId: 'c1', folder: 'notes', suggestions: 1 })).toEqual({ title: 'Filed in Notes', body: 'Lecture 7. It also mentions a date change for you to check.', retry: false });
 });

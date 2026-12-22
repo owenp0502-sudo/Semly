@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BlankHero } from '@/features/semester/blank';
 import { dueHeadline, fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
+import { MonthCalendar } from '@/features/semester/MonthCalendar';
 import { NextUpHero } from '@/features/semester/NextUpHero';
 import { daysBefore } from '@/features/semester/relative';
 import { Suggestions } from '@/features/semester/Suggestions';
@@ -12,12 +14,13 @@ import { weekOf } from '@/features/semester/weeks';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { EmptyState } from '@/ui/EmptyState';
+import { GhostRows } from '@/ui/Ghost';
 import { Icon } from '@/ui/icons';
 import { Pressy, Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
+import { useLayout } from '@/ui/useLayout';
 
 // Read on every render: an app left open on a home screen lives past midnight
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -38,6 +41,7 @@ function AddButton() {
 export default function Today() {
   const s = useSemester();
   const { profile } = useAuth();
+  const { wide } = useLayout();
   const markDone = useMarkDone(s.setDone);
 
   if (s.loading) {
@@ -51,12 +55,18 @@ export default function Today() {
   if (s.classes.length === 0) {
     return (
       <Screen title={profile?.name ? `Let’s build your semester, ${profile.name}.` : 'Let’s build your semester.'} subtitle={todayLabel()} right={<AddButton />}>
-        <EmptyState
-          title="Add your first syllabus"
-          body="Snap a photo, upload a file or paste the text. Semly pulls out every deadline, grade weight and policy."
-          actionLabel="Add a syllabus"
-          onAction={() => router.push('/add')}
-        />
+        <Rise>
+          <BlankHero ruler title="Your next deadline goes here" body="Add a syllabus and Semly fills in every deadline, grade weight and rule." action="Add a syllabus" onAction={() => router.push('/add')} />
+        </Rise>
+        <Rise delay={100} style={wide ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : { gap: 22 }}>
+          <View style={wide ? { width: 420 } : undefined}>
+            <MonthCalendar today={s.today} items={[]} blankNote="Each deadline gets marked on its day." />
+          </View>
+          <View style={wide ? { flex: 1, gap: 10 } : { gap: 10 }}>
+            <Text variant="title" style={{ paddingHorizontal: 4 }}>Coming up</Text>
+            <GhostRows />
+          </View>
+        </Rise>
       </Screen>
     );
   }
@@ -84,14 +94,19 @@ export default function Today() {
         </Pressable>
       ) : null}
 
-      {upcoming.length > 1 ? (
-        <Rise delay={120} style={{ gap: 10 }}>
-          <Text variant="title" style={{ paddingHorizontal: 4 }}>After that</Text>
-          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-            {upcoming.slice(1).map((i, k) => <ItemRow key={i.id} item={i} cls={s.classById(i.class_id)} first={k === 0} onDone={markDone} />)}
-          </Card>
-        </Rise>
-      ) : null}
+      <Rise delay={120} style={wide ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : { gap: 22 }}>
+        <View style={wide ? { width: 420 } : undefined}>
+          <MonthCalendar today={s.today} items={s.items} classById={s.classById} onDone={markDone} />
+        </View>
+        {upcoming.length > 1 ? (
+          <View style={wide ? { flex: 1, minWidth: 0, gap: 10 } : { gap: 10 }}>
+            <Text variant="title" style={{ paddingHorizontal: 4 }}>After that</Text>
+            <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+              {upcoming.slice(1).map((i, k) => <ItemRow key={i.id} item={i} cls={s.classById(i.class_id)} first={k === 0} onDone={markDone} />)}
+            </Card>
+          </View>
+        ) : null}
+      </Rise>
 
       {late.length ? (
         <Rise delay={160} style={{ gap: 10 }}>

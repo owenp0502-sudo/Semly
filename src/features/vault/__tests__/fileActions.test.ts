@@ -1,4 +1,4 @@
-import { deleteFile, moveFile } from '../fileActions';
+import { acceptClass, deleteFile, moveFile, putBack } from '../fileActions';
 
 const mockRemove = jest.fn();
 const mockDelete = jest.fn();
@@ -42,8 +42,24 @@ test('pasted text has nothing in storage', async () => {
 });
 
 test('moving to Unsorted clears the class', async () => {
-  await moveFile('f1', null, 'lectures');
-  expect(mockUpdate).toHaveBeenCalledWith({ class_id: null, folder: 'unsorted', suggested_class_id: null }, 'f1');
+  await moveFile({ id: 'f1', doc_type: 'lecture' }, null, 'lectures');
+  expect(mockUpdate).toHaveBeenCalledWith({ class_id: null, folder: 'unsorted', suggested_class_id: null, doc_type: 'lecture', sorted_by: 'student' }, 'f1');
+});
+
+test('moving to another folder is the student’s choice and corrects the kind', async () => {
+  await moveFile({ id: 'f1', doc_type: 'assignment' }, 'c1', 'lectures');
+  expect(mockUpdate).toHaveBeenCalledWith({ class_id: 'c1', folder: 'lectures', suggested_class_id: null, doc_type: 'lecture', sorted_by: 'student' }, 'f1');
+});
+
+test('undo restores everything about where it was', async () => {
+  const was = { class_id: null, folder: 'unsorted', suggested_class_id: 'c2', doc_type: 'exam', sorted_by: 'semly' as const };
+  await putBack('f1', was);
+  expect(mockUpdate).toHaveBeenCalledWith(was, 'f1');
+});
+
+test('accepting the suggested class picks the folder from the kind of file', async () => {
+  await acceptClass({ id: 'f1', doc_type: 'exam' }, 'c1');
+  expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ class_id: 'c1', folder: 'assignments', doc_type: 'exam' }), 'f1');
 });
 
 test('deleting a PDF removes its page images and the original', async () => {

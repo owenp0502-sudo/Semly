@@ -13,11 +13,17 @@ import { Pressy, Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { organizeFile, organizeMessage, shouldAutoOrganize } from '@/features/notes/organizeActions';
+import { whereLabel } from '@/features/vault/model';
+import { SortSheet, type Place } from '@/features/vault/SortSheet';
+import { useMover } from '@/features/vault/useMover';
+import { useVault } from '@/features/vault/useVault';
 import { messageFor } from './messages';
 import { CountUp, ORGANIZE_STEPS, ScanPanel } from './ScanPanel';
 import { ACCEPTED, addUpload, runIngest, type AddInput, type AddOutcome, type PickedFile } from './upload';
 
 type Phase = { kind: 'choose' } | { kind: 'paste' } | { kind: 'working'; label: string; preview?: string; steps?: string[] } | { kind: 'done'; fileId?: string; outcome: AddOutcome };
+
+const SEMLY: Place = { class_id: null, folder: 'unsorted', auto: true };
 
 function Choice({ icon, title, body, onPress, dark, wide }: { icon: IconName; title: string; body: string; onPress: () => void; dark?: boolean; wide?: boolean }) {
   const fg = dark ? colors.inkText : colors.ink;
@@ -66,6 +72,17 @@ export function AddFlow() {
   const [phase, setPhase] = useState<Phase>({ kind: 'choose' });
   const [text, setText] = useState('');
   const { profile } = useAuth();
+  const v = useVault();
+  const [place, setPlace] = useState<Place>(SEMLY);
+  const [choosing, setChoosing] = useState(false);
+  const mover = useMover({
+    classes: v.classes,
+    files: v.files,
+    onChanged: (m) => {
+      if (m) setPhase((p) => (p.kind === 'done' && typeof p.outcome !== 'string' && p.outcome.status === 'filed' ? { ...p, outcome: { ...p.outcome, classId: m.to.class_id, folder: m.to.folder } } : p));
+      v.refresh();
+    },
+  });
   const [organizeNote, setOrganizeNote] = useState<string | null>(null);
 
   async function organizeAndOpen(fileId: string) {
@@ -81,7 +98,8 @@ export function AddFlow() {
   async function run(input: AddInput, label: string, preview?: string) {
     setOrganizeNote(null);
     setPhase({ kind: 'working', label, preview });
-    const { fileId, result } = await addUpload(input);
+    const { fileId, result } = await addUpload(input, place.class_id ? { class_id: place.class_id, folder: place.folder } : null);
+    v.refresh();
     if (typeof result !== 'string' && result.status !== 'failed') success();
     if (fileId && shouldAutoOrganize(profile, result)) return organizeAndOpen(fileId);
     setPhase({ kind: 'done', fileId, outcome: result });
@@ -108,6 +126,19 @@ export function AddFlow() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+  /** Where the next upload goes: Semly's call unless the student makes it theirs. */
+  const where = (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Where it goes: ${place.auto ? 'Semly decides' : whereLabel(place, v.classes)}. Change`} onPress={() => setChoosing(true)}
+      style={{ width: '100%', minHeight: 68, borderRadius: 26, backgroundColor: colors.surface, paddingVertical: 12, paddingLeft: 20, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Icon name="vault" size={20} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text variant="sub">Where it goes</Text>
+        <Text numberOfLines={1} style={{ fontSize: 15, fontFamily: font.semibold }}>{place.auto ? 'Semly decides' : whereLabel(place, v.classes)}</Text>
+      </View>
+      <View style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.chip }}><Text style={{ fontSize: 14, fontFamily: font.semibold }}>Change</Text></View>
+    </Pressable>
+  );
+
   const body = (() => {
     switch (phase.kind) {
       case 'choose':
@@ -116,6 +147,7 @@ export function AddFlow() {
             <Choice icon="camera" title="Photos" body="Snap or pick pages. Several photos become one document." onPress={pickPhotos} dark wide />
             <Choice icon="file" title="A file" body="PDF, Word or text, up to 20 MB." onPress={pickFile} />
             <Choice icon="text" title="Paste text" body="From Canvas, an email or your notes." onPress={() => setPhase({ kind: 'paste' })} />
+            {where}
           </Rise>
         );
       case 'paste':
@@ -130,6 +162,7 @@ export function AddFlow() {
               placeholderTextColor={colors.ash}
               style={{ minHeight: 240, padding: 16, borderRadius: 18, backgroundColor: colors.surface, fontSize: 15, lineHeight: 21, fontFamily: font.regular, color: colors.ink, textAlignVertical: 'top' }}
             />
+            {where}
             <Button label="Scan this text" disabled={text.trim().length < 20} onPress={() => run({ kind: 'text', text }, 'Reading your text…')} />
             <Button label="Back" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
           </View>
@@ -176,11 +209,21 @@ export function AddFlow() {
                 <Button label="Open the note" variant="ghost" onPress={() => router.replace(`/file/${phase.fileId}`)} />
               </View>
             );
+          const saved = v.files.find((f) => f.id === phase.fileId);
           const isNote = o.folder === 'notes' && !!phase.fileId;
           return (
             <View style={{ gap: 14 }}>
               <Found lines={[m.title]} />
               <Text variant="sub" style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 4 }}>{m.body}</Text>
+              {saved ? (
+                <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 18, gap: 14 }}>
+                  <View style={{ gap: 2 }}>
+                    <Text variant="sub">Stored in</Text>
+                    <Text style={{ fontSize: 17, fontFamily: font.semibold, letterSpacing: -0.3 }}>{whereLabel(saved, v.classes)}</Text>
+                  </View>
+                  <Button label={saved.class_id ? 'Not right? Move it' : 'Choose where it goes'} variant={saved.class_id ? 'secondary' : 'primary'} onPress={() => mover.move(saved)} style={{ alignSelf: 'flex-start', minHeight: 44 }} />
+                </View>
+              ) : null}
               {isNote ? (
                 <>
                   <Card style={{ gap: 6 }}>
@@ -240,6 +283,11 @@ export function AddFlow() {
         <Text variant="h1" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>Reading it now</Text>
       ) : null}
       {body}
+      {mover.sheet}
+      {choosing ? (
+        <SortSheet title="Where should this go?" action="Use" classes={v.classes} files={v.files} value={place} allowAuto
+          onSave={(p) => { setPlace(p); setChoosing(false); }} onClose={() => setChoosing(false)} />
+      ) : null}
     </ScrollView>
   );
 }
