@@ -4,7 +4,7 @@ import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { cors, json } from '../_shared/cors.ts';
 import { docxToText } from '../_shared/docx.ts';
 import { extractDocument, type ExtractInput, type Part } from '../_shared/gemini.ts';
-import { folderFor, matchClass, matchDateChanges, MAX_TEXT, normalizeMaterial } from '../_shared/material.ts';
+import { matchClass, matchDateChanges, MAX_TEXT, normalizeMaterial, placeFile, type Stored } from '../_shared/material.ts';
 import { normalizeExtraction } from '../_shared/syllabus.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
@@ -75,13 +75,18 @@ Deno.serve(async (req) => {
   const syl = raw?.kind === 'syllabus' && raw.syllabus && typeof raw.syllabus === 'object' ? (raw.syllabus as Record<string, unknown>) : null;
   const extraction = normalizeExtraction(syl && syl.course ? { isSyllabus: true, ...syl } : null);
 
+  // Read again now: the student may have moved the file while it was being scanned
+  const { data: place } = await db.from('files').select('class_id, folder, sorted_by').eq('id', fileId).maybeSingle<Stored>();
+  const now: Stored = place ?? file;
+  const chosen = now.sorted_by === 'student';
+
   if (!extraction.isSyllabus) {
     // Class material: file it, and turn announced date moves into suggestions
     const m = normalizeMaterial(raw?.material);
-    const match = matchClass(m.classHint, myClasses ?? []);
-    const folder = folderFor(m.docType, !!match.classId);
+    const match = placeFile(now, m.docType, matchClass(m.classHint, myClasses ?? []));
+    const folder = match.folder;
     await db.from('files').update({
-      status: 'ready', error: null, title: m.title, doc_type: m.docType, folder,
+      status: 'ready', error: null, title: m.title, doc_type: match.docType, folder,
       class_id: match.classId, suggested_class_id: match.suggestedClassId, file_date: m.date,
       topics: m.topics, text: text ?? m.text,
     }).eq('id', fileId);
@@ -111,9 +116,12 @@ Deno.serve(async (req) => {
   // 4. Class: same code (case-insensitive) or same name updates the existing class
   const c = extraction.course;
   let existing = null;
-  if (c.code) ({ data: existing } = await db.from('classes').select('*').eq('user_id', userId).ilike('code', c.code).maybeSingle());
+  // A class the student picked for this syllabus is the class, and keeps its name
+  if (chosen && now.class_id) ({ data: existing } = await db.from('classes').select('*').eq('user_id', userId).eq('id', now.class_id).maybeSingle());
+  const picked = !!existing;
+  if (!existing && c.code) ({ data: existing } = await db.from('classes').select('*').eq('user_id', userId).ilike('code', c.code).maybeSingle());
   if (!existing) ({ data: existing } = await db.from('classes').select('*').eq('user_id', userId).eq('name', c.name).maybeSingle());
-  const classRow = { user_id: userId, term_id: term?.id ?? null, code: c.code, name: c.name, meeting_info: c.meeting, professor: c.professor };
+  const classRow = { user_id: userId, term_id: term?.id ?? null, code: picked ? existing.code ?? c.code : c.code, name: picked ? existing.name : c.name, meeting_info: c.meeting, professor: c.professor };
   const { data: cls, error: clsErr } = existing
     ? await db.from('classes').update(classRow).eq('id', existing.id).select().single()
     : await db.from('classes').insert(classRow).select().single();
@@ -142,8 +150,8 @@ Deno.serve(async (req) => {
     await db.from('policies').insert(extraction.policies.map((p) => ({ user_id: userId, class_id: cls.id, kind: p.kind, text: p.text, source_file_id: fileId })));
 
   await db.from('files').update({
-    status: 'ready', class_id: cls.id, folder: 'syllabus', doc_type: 'syllabus', error: null,
-    title: `${c.code ?? c.name} syllabus`, text, suggested_class_id: null,
+    status: 'ready', class_id: cls.id, folder: picked && now.folder !== 'unsorted' ? now.folder : 'syllabus', doc_type: 'syllabus', error: null,
+    title: `${cls.code ?? cls.name} syllabus`, text, suggested_class_id: null,
   }).eq('id', fileId);
 
   return json({

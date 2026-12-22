@@ -1,3 +1,4 @@
+import { folderLabel } from '@/features/vault/model';
 import type { AddOutcome } from './upload';
 
 export type Message = { title: string; body: string; retry: boolean };
@@ -9,10 +10,9 @@ export function messageFor(r: AddOutcome): Message {
     case 'ready':
       return { title: 'Your semester is ready', body: `Found ${r.itemCount} deadlines.`, retry: false };
     case 'filed': {
-      if (!r.classId) return { title: 'Saved to Unsorted', body: 'Semly couldn’t tell which class this is for. Pick one in your vault.', retry: false };
-      const folder = r.folder.charAt(0).toUpperCase() + r.folder.slice(1);
+      if (!r.classId) return { title: 'Saved to Unsorted', body: 'Semly couldn’t tell which class this is for. Pick one below, or later in your vault.', retry: false };
       const extra = r.suggestions > 0 ? '. It also mentions a date change for you to check.' : '';
-      return { title: `Filed in ${folder}`, body: `${r.title}${extra}`, retry: false };
+      return { title: `Filed in ${folderLabel(r.folder)}`, body: `${r.title}${extra}`, retry: false };
     }
     case 'failed':
       if (r.reason === 'no_api_key')

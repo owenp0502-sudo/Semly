@@ -1,22 +1,25 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { acceptClass } from '@/features/vault/fileActions';
+import { GraphCard } from '@/features/vault/GraphCard';
+import { filterFiles, FOLDERS } from '@/features/vault/model';
+import { useMover } from '@/features/vault/useMover';
 import { useVault, type VaultFile } from '@/features/vault/useVault';
-import { VaultGraph } from '@/features/vault/VaultGraph';
 import { VaultList } from '@/features/vault/VaultList';
 import { colors, font } from '@/theme/tokens';
-import { EmptyState } from '@/ui/EmptyState';
+import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/icons';
 import { Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
+import { Decor, GhostBox, GhostLine } from '@/ui/Ghost';
 import { Text } from '@/ui/Text';
 
 export default function Vault() {
   const v = useVault();
+  const mover = useMover({ classes: v.classes, files: v.files, onChanged: () => v.refresh() });
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'list' | 'graph'>('list');
+  const [typing, setTyping] = useState(false);
   const open = (f: VaultFile) => router.push(`/file/${f.id}`);
 
   const add = (
@@ -30,35 +33,49 @@ export default function Vault() {
   if (!v.files.length)
     return (
       <Screen title="Vault" right={add}>
-        <EmptyState title="Your vault is empty" body="Everything you add lands here, sorted by class: syllabi, lecture slides, notes and assignments." actionLabel="Add something" onAction={() => router.push('/add')} />
+        <Rise style={{ gap: 14 }}>
+          <GraphCard classes={v.classes} files={[]} onOpen={open} onMove={mover.move} />
+          <View style={{ gap: 12, paddingHorizontal: 4 }}>
+            <Text style={{ fontSize: 15, lineHeight: 22, maxWidth: 560 }}>Each class becomes a circle and each file a dot around it. Semly sorts everything you add into these folders, and you can move anything.</Text>
+            <Button label="Add something" onPress={() => router.push('/add')} style={{ alignSelf: 'flex-start' }} />
+          </View>
+        </Rise>
+        <Rise delay={120} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {FOLDERS.map((f) => (
+            <View key={f.key} style={{ flexBasis: '46%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 18 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Icon name="vault" size={20} />
+                <Text style={{ flex: 1, fontFamily: font.semibold, fontSize: 15, letterSpacing: -0.2 }}>{f.label}</Text>
+              </View>
+              <Decor style={{ gap: 9 }}>
+                {[0, 1].map((k) => (
+                  <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: k ? 0.5 : 1 }}>
+                    <GhostBox style={{ width: 18, height: 22, borderRadius: 4 }} />
+                    <GhostLine width={k ? '45%' : '65%'} />
+                  </View>
+                ))}
+              </Decor>
+            </View>
+          ))}
+        </Rise>
       </Screen>
     );
 
+  const q = query.trim();
+  const match = q ? new Set(filterFiles(v.files, v.classes, q).map((f) => f.id)) : null;
+
   return (
     <Screen title="Vault" subtitle={`${v.files.length} ${v.files.length === 1 ? 'file' : 'files'} across ${v.classes.length} ${v.classes.length === 1 ? 'class' : 'classes'}`} right={add}>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 24, paddingHorizontal: 16, minHeight: 48 }}>
-          <View style={{ width: 18, flexShrink: 0 }}><Icon name="search" size={18} color={colors.ash} /></View>
-          <TextInput accessibilityLabel="Search your vault" value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={colors.ash}
-            style={{ flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, fontFamily: font.regular, color: colors.ink }} />
-        </View>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, padding: 4 }}>
-          {(['list', 'graph'] as const).map((k) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityLabel={k === 'list' ? 'List' : 'Graph'} accessibilityState={{ selected: view === k }} onPress={() => setView(k)}
-              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: view === k ? colors.ink : 'transparent' }}>
-              <Text style={{ fontSize: 13, fontFamily: font.semibold, color: view === k ? colors.inkText : colors.ink }}>{k === 'list' ? 'List' : 'Graph'}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      <Rise key={view}>
-      {view === 'list' ? (
-        <VaultList classes={v.classes} files={v.files} query={query} onOpen={open}
-          onAccept={async (f, classId) => { await acceptClass(f.id, classId, f.doc_type); v.refresh(); }} />
-      ) : (
-        <VaultGraph classes={v.classes} files={v.files.filter((f) => !query.trim() || f.title.toLowerCase().includes(query.trim().toLowerCase()) || f.topics.some((t) => t.includes(query.trim().toLowerCase())))} onOpen={open} />
-      )}
+      <Rise>
+        <GraphCard classes={v.classes} files={v.files} match={match} onOpen={open} onMove={mover.move} />
       </Rise>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 24, paddingHorizontal: 16, minHeight: 48, borderWidth: 2, borderColor: typing ? colors.ink : colors.surface }}>
+        <View style={{ width: 18, flexShrink: 0 }}><Icon name="search" size={18} color={colors.ash} /></View>
+        <TextInput accessibilityLabel="Search your vault" value={query} onChangeText={setQuery} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} placeholder="Search files and topics" placeholderTextColor={colors.ash}
+          style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: font.regular, color: colors.ink, outlineStyle: 'none' } as object} />
+      </View>
+      <VaultList classes={v.classes} files={v.files} query={query} onOpen={open} onMove={mover.move} onAccept={mover.accept} />
+      {mover.sheet}
     </Screen>
   );
 }

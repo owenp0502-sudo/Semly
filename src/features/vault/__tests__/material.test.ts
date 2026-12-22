@@ -1,4 +1,4 @@
-import { folderFor, matchClass, matchDateChanges, normalizeMaterial } from '../../../../supabase/functions/_shared/material';
+import { folderFor, matchClass, matchDateChanges, normalizeMaterial, kindIn, placeFile } from '../../../../supabase/functions/_shared/material';
 
 const classes = [
   { id: 'a', code: 'PLS 2010', name: 'Intro to Political Science' },
@@ -74,5 +74,28 @@ describe('matchDateChanges', () => {
   });
   test('same date is not a change', () => {
     expect(matchDateChanges([{ itemTitle: 'Midterm', newDate: '2027-03-29' }], items)).toEqual([]);
+  });
+});
+
+describe('where a scanned file goes', () => {
+  const guess = { classId: 'c1', suggestedClassId: null };
+  test('Semly sorts it when the student left it alone', () => {
+    expect(placeFile({ class_id: null, folder: 'unsorted', sorted_by: 'semly' }, 'exam', guess)).toEqual({ classId: 'c1', suggestedClassId: null, folder: 'assignments', docType: 'exam' });
+  });
+  test('the student’s class and folder win over the guess', () => {
+    expect(placeFile({ class_id: 'c2', folder: 'lectures', sorted_by: 'student' }, 'notes', guess)).toEqual({ classId: 'c2', suggestedClassId: null, folder: 'lectures', docType: 'lecture' });
+    expect(placeFile({ class_id: 'c2', folder: 'Lab', sorted_by: 'student' }, 'notes', guess)).toEqual({ classId: 'c2', suggestedClassId: null, folder: 'Lab', docType: 'notes' });
+  });
+  test('with only a class chosen, Semly still picks the folder', () => {
+    expect(placeFile({ class_id: 'c2', folder: 'unsorted', sorted_by: 'student' }, 'lecture', guess).folder).toBe('lectures');
+  });
+  test('a file the student left Unsorted stays there, with a suggestion', () => {
+    expect(placeFile({ class_id: null, folder: 'unsorted', sorted_by: 'student' }, 'notes', guess)).toEqual({ classId: null, suggestedClassId: 'c1', folder: 'unsorted', docType: 'notes' });
+  });
+  test('folders only correct the kind when they disagree with it', () => {
+    expect(kindIn('notes', 'study_guide')).toBe('study_guide');
+    expect(kindIn('assignments', 'lecture')).toBe('assignment');
+    expect(kindIn('notes', 'syllabus')).toBe('syllabus');
+    expect(kindIn('Lab', 'lecture')).toBe('lecture');
   });
 });

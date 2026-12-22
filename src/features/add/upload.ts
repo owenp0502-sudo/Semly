@@ -13,6 +13,9 @@ export type IngestResult =
   | { status: 'filed'; classId: string | null; suggestedClassId: string | null; folder: string; title: string; suggestions: number }
   | { status: 'failed'; reason: 'no_api_key' | 'unreadable' | 'ai_error' };
 
+/** A place the student chose before uploading. Folder 'unsorted' leaves the folder to Semly. */
+export type AddPlace = { class_id: string; folder: string };
+
 export type AddOutcome = IngestResult | 'too_big' | 'unsupported';
 
 const safe = (name: string) => name.replace(/[^\w.\-]+/g, '_').slice(-80) || 'file';
@@ -31,7 +34,7 @@ export async function runIngest(fileId: string): Promise<IngestResult> {
  * Saves what the student added and scans it. Several photos are treated as pages of one document.
  * Returns the new file id (when one was created) so the caller can retry the scan.
  */
-export async function addUpload(input: AddInput): Promise<{ fileId?: string; result: AddOutcome }> {
+export async function addUpload(input: AddInput, place?: AddPlace | null): Promise<{ fileId?: string; result: AddOutcome }> {
   if (input.kind === 'files') {
     if (input.files.some((f) => !ACCEPTED.includes(f.mime))) return { result: 'unsupported' };
     if (input.files.some((f) => f.size > MAX_BYTES)) return { result: 'too_big' };
@@ -41,10 +44,12 @@ export async function addUpload(input: AddInput): Promise<{ fileId?: string; res
   const userId = s.session?.user.id;
   if (!userId) return { result: { status: 'failed', reason: 'unreadable' } };
 
+  const chosen = place ? { class_id: place.class_id, folder: place.folder, sorted_by: 'student' } : {};
+
   if (input.kind === 'text') {
     const { data, error } = await supabase
       .from('files')
-      .insert({ user_id: userId, title: 'Pasted text', mime: 'text/plain', text: input.text })
+      .insert({ user_id: userId, title: 'Pasted text', mime: 'text/plain', text: input.text, ...chosen })
       .select()
       .single();
     if (error || !data) return { result: { status: 'failed', reason: 'unreadable' } };
@@ -55,7 +60,7 @@ export async function addUpload(input: AddInput): Promise<{ fileId?: string; res
   const title = input.files.length > 1 ? `${input.files.length} photos` : first.name;
   const { data: row, error: insErr } = await supabase
     .from('files')
-    .insert({ user_id: userId, title, mime: first.mime })
+    .insert({ user_id: userId, title, mime: first.mime, ...chosen })
     .select()
     .single();
   if (insErr || !row) return { result: { status: 'failed', reason: 'unreadable' } };

@@ -1,9 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { BlankHero } from '@/features/semester/blank';
 import { fmtDay } from '@/features/semester/format';
 import { relativeDue } from '@/features/semester/relative';
 import { dueOn, useSemester } from '@/features/semester/useSemester';
+import { BlankGuide } from '@/features/study/BlankGuide';
 import { nextExam, readyToOrganize } from '@/features/study/pick';
 import { useVault } from '@/features/vault/useVault';
 import { readCache, writeCache } from '@/lib/screenCache';
@@ -11,7 +13,6 @@ import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { EmptyState } from '@/ui/EmptyState';
 import { Icon, type IconName } from '@/ui/icons';
 import { Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
@@ -84,6 +85,10 @@ export default function Study() {
             </View>
           </View>
         </Rise>
+      ) : !s.classes.length ? (
+        <Rise>
+          <BlankHero title="Your next exam counts down here" body="Semly finds exam dates in your syllabus and lines up that class’s files to study from." action="Add a syllabus" onAction={() => router.push('/add')} />
+        </Rise>
       ) : null}
 
       {guides.length ? (
@@ -111,8 +116,15 @@ export default function Study() {
         </Rise>
       ) : null}
 
-      {!guides.length && !ready.length ? (
-        <EmptyState title="Turn your notes into study guides" body="Add lecture slides or your own notes. Semly organizes them and links every part to the page it came from." actionLabel="Add notes or slides" onAction={() => router.push('/add')} />
+      {!guides.length ? (
+        <Rise delay={120} style={{ gap: 12 }}>
+          <View style={{ gap: 3, paddingHorizontal: 4 }}>
+            <Text variant="title">What a study guide looks like</Text>
+            <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Built only from what you add. Each part links to the page it came from.</Text>
+          </View>
+          <BlankGuide />
+          {ready.length ? null : <Button label="Add notes or slides" onPress={() => router.push('/add')} />}
+        </Rise>
       ) : null}
 
       <View style={{ borderWidth: 1.5, borderColor: colors.line, borderRadius: 24, padding: 20, gap: 6 }}>

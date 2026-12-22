@@ -6,7 +6,7 @@ import type { VaultClass, VaultFile } from './model';
 
 export * from './model';
 
-const FILE_COLS = 'id, title, class_id, suggested_class_id, folder, doc_type, topics, status, created_at, storage_path, page_paths, mime, file_date';
+const FILE_COLS = 'id, title, class_id, suggested_class_id, folder, doc_type, topics, status, created_at, storage_path, page_paths, mime, file_date, sorted_by';
 
 type Data = { classes: VaultClass[]; files: VaultFile[] };
 

@@ -9,33 +9,28 @@ import { OrganizedNote, type NoteSources } from '@/features/notes/OrganizedNote'
 import { sourceKind as kindOf } from '@/features/notes/sourceKind';
 import { deleteOrganized, organizeFile, organizeMessage } from '@/features/notes/organizeActions';
 import { PageViewer } from '@/features/notes/PageViewer';
-import { deleteFile, moveFile, renameFile } from '@/features/vault/fileActions';
+import { deleteFile, renameFile } from '@/features/vault/fileActions';
 import { isStudyNote, toOutline, type Organized, type StudyNote } from '../../../supabase/functions/_shared/organize';
-import { FOLDERS, type VaultClass, type VaultFile } from '@/features/vault/model';
+import { classLabel, whereLabel, type VaultClass, type VaultFile } from '@/features/vault/model';
+import { useMover } from '@/features/vault/useMover';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Icon } from '@/ui/icons';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 
 type Full = VaultFile & { text: string | null; error: string | null };
-
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress}
-      style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.chip }}>
-      <Text style={{ fontSize: 13, fontFamily: font.semibold, color: on ? colors.inkText : colors.ink }}>{label}</Text>
-    </Pressable>
-  );
-}
 
 export default function FilePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [file, setFile] = useState<Full | null>(null);
   const [classes, setClasses] = useState<VaultClass[]>([]);
+  const [siblings, setSiblings] = useState<VaultFile[]>([]);
+  const [madeIn, setMadeIn] = useState<string | null>(null);
   const [urls, setUrls] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
@@ -50,11 +45,13 @@ export default function FilePage() {
   const [viewer, setViewer] = useState<{ urls: string[]; page: number } | null>(null);
 
   async function load() {
-    const [f, c, nv] = await Promise.all([
+    const [f, c, nv, all] = await Promise.all([
       supabase.from('files').select('*').eq('id', id).maybeSingle(),
       supabase.from('classes').select('id, code, name').order('code'),
       supabase.from('note_versions').select('title, sections, sources').eq('file_id', id).maybeSingle(),
+      supabase.from('files').select('folder'), // only for the folders the student has made
     ]);
+    setSiblings((all.data as VaultFile[]) ?? []);
     const v = nv.data as { title: string; sections: unknown; sources?: Record<string, string> } | null;
     setNote(!v ? null : isStudyNote(v.sections) ? v.sections : ({ title: v.title, sections: v.sections } as Organized));
     loadOthers(v?.sources ?? {});
@@ -99,6 +96,16 @@ export default function FilePage() {
     if (id) load();
   }, [id]);
 
+  const mover = useMover({
+    classes,
+    files: siblings,
+    onChanged: (m) => {
+      // A study guide made from the old class's files stays as it is until it's redone
+      if (m && note) setMadeIn((was) => { const from = was ?? m.file.class_id ?? 'none'; return (m.to.class_id ?? 'none') === from ? null : from; });
+      load();
+    },
+  });
+
   const back = () => (router.canGoBack() ? router.back() : router.replace('/vault'));
   const sourceKind = file ? kindOf(file) : 'text';
   const isImage = sourceKind === 'images';
@@ -129,6 +136,7 @@ export default function FilePage() {
     setOrganizing(false);
     if (r.status === 'ready') {
       setTab('organized');
+      setMadeIn(null);
       load();
     } else setNotice(organizeMessage(r));
   }
@@ -162,6 +170,15 @@ export default function FilePage() {
             onBlur={async () => { if (title.trim() && title.trim() !== file.title) { await renameFile(file.id, title); setNotice('Renamed'); } }}
             style={{ fontSize: 30, lineHeight: 34, fontFamily: font.bold, letterSpacing: -1, color: colors.ink, paddingHorizontal: 4, minHeight: 44 }}
           />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Stored in ${whereLabel(file, classes)}. Change`} onPress={() => mover.move(file)}
+            style={{ backgroundColor: colors.surface, borderRadius: 24, minHeight: 64, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Icon name="vault" size={20} />
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={{ fontSize: 15, fontFamily: font.semibold }} numberOfLines={1}>{whereLabel(file, classes)}</Text>
+              <Text variant="sub">{file.sorted_by === 'student' ? 'You chose this' : 'Sorted by Semly'}</Text>
+            </View>
+            <View style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.chip }}><Text style={{ fontSize: 14, fontFamily: font.semibold }}>Change</Text></View>
+          </Pressable>
           {file.status === 'failed' ? (
             <Card style={{ gap: 12 }}>
               <Text variant="title">{file.error?.startsWith('unreadable') || file.error?.startsWith('upload') ? 'Semly couldn’t read this file' : 'The scan didn’t finish'}</Text>
@@ -190,6 +207,12 @@ export default function FilePage() {
 
           {note && tab === 'organized' ? (
             <View style={{ gap: 12 }}>
+              {madeIn ? (
+                <Card style={{ gap: 12 }}>
+                  <Text style={{ fontSize: 14, lineHeight: 20 }}>This study guide was made before you moved the file. Redo it to use {file.class_id ? `${classLabel(classes.find((c) => c.id === file.class_id))}’s files` : 'only this file'}.</Text>
+                  <Button label={organizing ? 'Organizing…' : 'Redo study guide'} disabled={organizing} onPress={organize} style={{ alignSelf: 'flex-start', minHeight: 44 }} />
+                </Card>
+              ) : null}
               <OrganizedNote note={note} sources={sources} onOpenPage={openPage} />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Button label="Copy outline" variant="secondary" onPress={async () => { await Clipboard.setStringAsync(toOutline(note)); setNotice('Outline copied'); }} style={{ minHeight: 44 }} />
@@ -217,27 +240,6 @@ export default function FilePage() {
             </Card>
           ) : null}
 
-          <Card style={{ gap: 12 }}>
-            <Text variant="label">Class</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {classes.map((c) => (
-                <Chip key={c.id} label={c.code ?? c.name} on={file.class_id === c.id}
-                  onPress={async () => { await moveFile(file.id, c.id, file.folder === 'unsorted' ? 'notes' : file.folder); load(); }} />
-              ))}
-              <Chip label="Unsorted" on={!file.class_id} onPress={async () => { await moveFile(file.id, null, 'unsorted'); load(); }} />
-            </View>
-            {file.class_id ? (
-              <>
-                <Text variant="label">Folder</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {FOLDERS.map((fo) => (
-                    <Chip key={fo.key} label={fo.label} on={file.folder === fo.key} onPress={async () => { await moveFile(file.id, file.class_id, fo.key); load(); }} />
-                  ))}
-                </View>
-              </>
-            ) : null}
-          </Card>
-
           {confirmDelete ? (
             <Card style={{ gap: 12 }}>
               <Text variant="title">Delete “{file.title}”?</Text>
@@ -251,6 +253,7 @@ export default function FilePage() {
             <Button label="Delete file" variant="ghost" onPress={() => setConfirmDelete(true)} />
           )}
           {notice ? <Text variant="sub" accessibilityRole="alert" style={{ textAlign: 'center' }}>{notice}</Text> : null}
+          {mover.sheet}
           <PageViewer urls={viewer?.urls ?? []} page={viewer?.page ?? null} onClose={() => setViewer(null)} onPage={(n) => setViewer((v) => (v ? { ...v, page: n } : v))} />
         </>
       )}

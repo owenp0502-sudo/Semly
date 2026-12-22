@@ -88,6 +88,32 @@ export function folderFor(docType: DocType, hasClass: boolean): Folder {
   return 'notes';
 }
 
+const KIND_OF_FOLDER: Record<string, DocType[]> = { lectures: ['lecture'], notes: ['notes', 'study_guide', 'announcement', 'other'], assignments: ['assignment', 'exam'] };
+
+/**
+ * What a file counts as once it is in a folder. Lectures, Notes and Assignments correct a wrong guess;
+ * other folders, and scanned syllabi, keep what the file already is.
+ */
+export function kindIn(folder: string, docType: string | null): string | null {
+  const kinds = KIND_OF_FOLDER[folder];
+  if (!kinds || docType === 'syllabus') return docType;
+  return kinds.includes(docType as DocType) ? docType : kinds[0];
+}
+
+export type Stored = { class_id: string | null; folder: string; sorted_by: string | null };
+
+/** Where a scanned file goes. A place the student chose always wins; an unset folder is still Semly's to pick. */
+export function placeFile(
+  now: Stored,
+  docType: DocType,
+  match: { classId: string | null; suggestedClassId: string | null },
+): { classId: string | null; suggestedClassId: string | null; folder: string; docType: string } {
+  if (now.sorted_by !== 'student') return { ...match, folder: folderFor(docType, !!match.classId), docType };
+  if (!now.class_id) return { classId: null, suggestedClassId: match.classId ?? match.suggestedClassId, folder: 'unsorted', docType };
+  const folder = now.folder === 'unsorted' ? folderFor(docType, true) : now.folder;
+  return { classId: now.class_id, suggestedClassId: null, folder, docType: kindIn(folder, docType) ?? docType };
+}
+
 /** A mentioned date change becomes a suggestion only when it points at exactly one item and actually moves it. */
 export function matchDateChanges(
   changes: Material['dateChanges'],
