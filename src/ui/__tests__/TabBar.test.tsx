@@ -3,7 +3,7 @@ import { TabBar } from '../TabBar';
 
 test('renders the five tabs with accessible names', async () => {
   await render(<TabBar active="index" onPress={() => {}} />);
-  for (const name of ['Today', 'Semester', 'Vault', 'Ask', 'Tutor']) {
+  for (const name of ['Today', 'Semester', 'Vault', 'Study', 'Settings']) {
     expect(screen.getByRole('tab', { name })).toBeTruthy();
   }
 });
@@ -19,6 +19,6 @@ test('only the active tab is selected and shows its label', async () => {
 test('pressing a tab reports its route name', async () => {
   const onPress = jest.fn();
   await render(<TabBar active="index" onPress={onPress} />);
-  await fireEvent.press(screen.getByRole('tab', { name: 'Ask' }));
-  expect(onPress).toHaveBeenCalledWith('ask');
+  await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
+  expect(onPress).toHaveBeenCalledWith('settings');
 });

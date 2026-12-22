@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
+import { messageFor } from '@/features/add/messages';
+import { runIngest } from '@/features/add/upload';
 import { OrganizedNote, type NoteSources } from '@/features/notes/OrganizedNote';
 import { sourceKind as kindOf } from '@/features/notes/sourceKind';
 import { deleteOrganized, organizeFile, organizeMessage } from '@/features/notes/organizeActions';
@@ -12,9 +14,10 @@ import { isStudyNote, toOutline, type Organized, type StudyNote } from '../../..
 import { FOLDERS, type VaultClass, type VaultFile } from '@/features/vault/model';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
+import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { Icon } from '@/ui/icons';
+import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 
 type Full = VaultFile & { text: string | null; error: string | null };
@@ -43,6 +46,7 @@ export default function FilePage() {
   const [original, setOriginal] = useState<string | null>(null);
   const [tab, setTab] = useState<'organized' | 'original'>('organized');
   const [organizing, setOrganizing] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [viewer, setViewer] = useState<{ urls: string[]; page: number } | null>(null);
 
   async function load() {
@@ -104,6 +108,19 @@ export default function FilePage() {
   };
   const showOriginal = !note || tab === 'original';
 
+  async function retry() {
+    if (!file) return;
+    setRetrying(true);
+    setNotice(null);
+    const r = await runIngest(file.id);
+    setRetrying(false);
+    if (r.status === 'ready') router.replace(`/class/${r.classId}`);
+    else {
+      if (r.status === 'failed') setNotice(messageFor(r).body);
+      load();
+    }
+  }
+
   async function organize() {
     if (!file) return;
     setOrganizing(true);
@@ -132,12 +149,9 @@ export default function FilePage() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' }}>
-        <Icon name="back" color={colors.ash} />
-        <Text style={{ color: colors.ash, fontSize: 15, fontFamily: font.medium }}>Vault</Text>
-      </Pressable>
+      <BackLink label="Vault" fallback="/vault" />
 
-      {loading ? <ActivityIndicator color={colors.ink} /> : !file ? (
+      {loading ? <PageSkeleton /> : !file ? (
         <Card><Text variant="title">This file isn’t here anymore</Text></Card>
       ) : (
         <>
@@ -149,7 +163,11 @@ export default function FilePage() {
             style={{ fontSize: 30, lineHeight: 34, fontFamily: font.bold, letterSpacing: -1, color: colors.ink, paddingHorizontal: 4, minHeight: 44 }}
           />
           {file.status === 'failed' ? (
-            <Card><Text variant="title">Semly couldn’t read this file</Text><Text variant="sub">It’s saved, but chat and the tutor can’t use it. A clearer photo or a PDF usually works.</Text></Card>
+            <Card style={{ gap: 12 }}>
+              <Text variant="title">{file.error?.startsWith('unreadable') || file.error?.startsWith('upload') ? 'Semly couldn’t read this file' : 'The scan didn’t finish'}</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>{file.error?.startsWith('unreadable') || file.error?.startsWith('upload') ? 'A clearer photo or a PDF usually works.' : 'The AI was busy or unavailable. Your file is saved, so you can just try again.'}</Text>
+              {file.storage_path || file.text ? <Button label={retrying ? 'Reading it…' : 'Try again'} disabled={retrying} onPress={retry} style={{ alignSelf: 'flex-start' }} /> : null}
+            </Card>
           ) : null}
           {file.topics.length ? <Text variant="sub" style={{ paddingHorizontal: 4 }}>{file.topics.join(', ')}</Text> : null}
 
@@ -219,11 +237,6 @@ export default function FilePage() {
               </>
             ) : null}
           </Card>
-
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Ask about this" variant="secondary" onPress={() => router.push({ pathname: '/ask', params: { file: file.id } })} style={{ flex: 1 }} />
-            <Button label="Study this" onPress={() => router.push({ pathname: '/tutor', params: { file: file.id } })} style={{ flex: 1 }} />
-          </View>
 
           {confirmDelete ? (
             <Card style={{ gap: 12 }}>

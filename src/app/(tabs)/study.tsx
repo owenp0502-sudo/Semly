@@ -1,0 +1,124 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { fmtDay } from '@/features/semester/format';
+import { relativeDue } from '@/features/semester/relative';
+import { dueOn, useSemester } from '@/features/semester/useSemester';
+import { nextExam, readyToOrganize } from '@/features/study/pick';
+import { useVault } from '@/features/vault/useVault';
+import { readCache, writeCache } from '@/lib/screenCache';
+import { supabase } from '@/lib/supabase';
+import { colors, font } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { EmptyState } from '@/ui/EmptyState';
+import { Icon, type IconName } from '@/ui/icons';
+import { Rise } from '@/ui/motion';
+import { Screen } from '@/ui/Screen';
+import { PageSkeleton } from '@/ui/Skeleton';
+import { Text } from '@/ui/Text';
+
+type Guide = { file_id: string; title: string; created_at: string };
+
+function Line({ icon, title, sub, first, onPress }: { icon: IconName; title: string; sub: string; first: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderTopWidth: first ? 0 : 1, borderTopColor: '#ECECEA' }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={18} /></View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, fontFamily: font.semibold }}>{title}</Text>
+        {sub ? <Text variant="sub" numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      <Icon name="chevron" size={16} color={colors.ash} />
+    </Pressable>
+  );
+}
+
+export default function Study() {
+  const s = useSemester();
+  const v = useVault();
+  const cached = readCache<Guide[]>('guides');
+  const [guides, setGuides] = useState<Guide[] | null>(cached ?? null);
+
+  useFocusEffect(
+    useCallback(() => {
+      supabase.from('note_versions').select('file_id, title, created_at').order('created_at', { ascending: false }).then(({ data, error }) => {
+        const next = error ? readCache<Guide[]>('guides') ?? [] : ((data as Guide[]) ?? []);
+        writeCache('guides', next);
+        setGuides(next);
+      });
+    }, []),
+  );
+
+  if (s.loading || v.loading || !guides) return <Screen title="Study"><PageSkeleton /></Screen>;
+
+  const exam = nextExam(s.items, s.today);
+  const examClass = exam ? s.classById(exam.class_id) : undefined;
+  const ready = readyToOrganize(v.files, new Set(guides.map((g) => g.file_id)), exam?.class_id);
+  const code = (classId?: string | null) => {
+    const c = classId ? s.classById(classId) : undefined;
+    return c ? c.code ?? c.name : 'Unsorted';
+  };
+  const fileOf = new Map(v.files.map((f) => [f.id, f]));
+  const examFiles = exam ? v.files.filter((f) => f.class_id === exam.class_id && f.status === 'ready' && f.doc_type !== 'syllabus').length : 0;
+
+  return (
+    <Screen title="Study">
+      {exam ? (
+        <Rise>
+          <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 18 }}>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.inkText, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Text style={{ fontFamily: font.bold, fontSize: 13 }}>{relativeDue(dueOn(exam)!, s.today)}</Text>
+            </View>
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 30, lineHeight: 33, letterSpacing: -1 }}>{exam.title}</Text>
+              <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>
+                {[examClass?.code ?? examClass?.name, fmtDay(dueOn(exam)!), exam.weight ? `${exam.weight}% of the grade` : null].filter(Boolean).join(', ')}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text style={{ flex: 1, color: colors.inkMuted, fontSize: 14, lineHeight: 19 }}>
+                {examFiles ? `${examFiles} ${examFiles === 1 ? 'file' : 'files'} from this class to study from.` : 'Add this class’s slides and notes to start studying.'}
+              </Text>
+              <Button label="Add material" variant="inverse" onPress={() => router.push('/add')} style={{ minHeight: 42, paddingHorizontal: 18 }} />
+            </View>
+          </View>
+        </Rise>
+      ) : null}
+
+      {guides.length ? (
+        <Rise delay={80} style={{ gap: 10 }}>
+          <Text variant="title" style={{ paddingHorizontal: 4 }}>Study guides</Text>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {guides.map((g, k) => (
+              <Line key={g.file_id} first={k === 0} icon="book" title={g.title} sub={code(fileOf.get(g.file_id)?.class_id)} onPress={() => router.push(`/file/${g.file_id}`)} />
+            ))}
+          </Card>
+        </Rise>
+      ) : null}
+
+      {ready.length ? (
+        <Rise delay={140} style={{ gap: 10 }}>
+          <View style={{ gap: 3, paddingHorizontal: 4 }}>
+            <Text variant="title">Ready to turn into a guide</Text>
+            <Text variant="sub" style={{ fontSize: 14 }}>Open one and tap “Organize it for me.”</Text>
+          </View>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {ready.slice(0, 6).map((f, k) => (
+              <Line key={f.id} first={k === 0} icon={f.doc_type === 'lecture' ? 'file' : 'text'} title={f.title} sub={code(f.class_id)} onPress={() => router.push(`/file/${f.id}`)} />
+            ))}
+          </Card>
+        </Rise>
+      ) : null}
+
+      {!guides.length && !ready.length ? (
+        <EmptyState title="Turn your notes into study guides" body="Add lecture slides or your own notes. Semly organizes them and links every part to the page it came from." actionLabel="Add notes or slides" onAction={() => router.push('/add')} />
+      ) : null}
+
+      <View style={{ borderWidth: 1.5, borderColor: colors.line, borderRadius: 24, padding: 20, gap: 6 }}>
+        <Text variant="title" style={{ fontSize: 16 }}>Coming next</Text>
+        <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Ask questions about your classes, and a tutor that writes practice from your own material.</Text>
+      </View>
+    </Screen>
+  );
+}

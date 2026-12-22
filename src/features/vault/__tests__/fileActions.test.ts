@@ -45,3 +45,9 @@ test('moving to Unsorted clears the class', async () => {
   await moveFile('f1', null, 'lectures');
   expect(mockUpdate).toHaveBeenCalledWith({ class_id: null, folder: 'unsorted', suggested_class_id: null }, 'f1');
 });
+
+test('deleting a PDF removes its page images and the original', async () => {
+  mockRemove.mockResolvedValue({ error: null });
+  await deleteFile({ id: 'f3', storage_path: 'u/f3/0-a.pdf', page_paths: ['u/f3/1-page.jpg'] });
+  expect(mockRemove).toHaveBeenCalledWith(['u/f3/1-page.jpg', 'u/f3/0-a.pdf']);
+});

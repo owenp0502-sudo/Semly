@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { clearCache } from '@/lib/screenCache';
 import type { Profile } from '@/lib/types';
 
 type Auth = {
@@ -20,13 +21,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // the user id whose profile is loaded; loading lasts until it matches the signed-in user
   const [profileFor, setProfileFor] = useState<string | null | undefined>(undefined);
   const userId = session?.user.id ?? null;
+  const lastUser = useRef<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setSessionReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      const id = s?.user.id ?? null;
+      if (id !== lastUser.current) clearCache(); // never show one account's data to another
+      lastUser.current = id;
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

@@ -1,4 +1,6 @@
 // Gemini call that reads one upload: a syllabus, or class material to file. Deno only (reads env, uses fetch).
+import { geminiJson } from './aiCall.ts';
+
 const RULES = `Rules:
 - Never invent anything. If a value is not in the document, use null.
 - Dates are YYYY-MM-DD. If a date has no year, use the term's year or the current school year.
@@ -48,22 +50,8 @@ export type Part = { mime: string; base64: string } | { text: string };
 export type ExtractInput = { parts: Part[] };
 
 export async function extractDocument(input: ExtractInput, classes: { code: string | null; name: string }[]): Promise<unknown> {
-  const key = Deno.env.get('GEMINI_API_KEY');
-  if (!key) throw new Error('no_api_key');
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash';
   const docs = input.parts.map((p) => ('text' in p ? { text: p.text } : { inline_data: { mime_type: p.mime, data: p.base64 } }));
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt(classes) }, ...docs] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json' },
-    }),
-  });
-  if (!res.ok) throw new Error(`ai_error ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
-  return JSON.parse(text);
+  return callGemini([{ text: prompt(classes) }, ...docs]);
 }
 
 const ORGANIZE_PROMPT = `You reorganize one student's class notes and return JSON only.
@@ -83,16 +71,7 @@ Rules:
 async function callGemini(parts: unknown[]): Promise<unknown> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('no_api_key');
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }),
-  });
-  if (!res.ok) throw new Error(`ai_error ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
-  return JSON.parse(text);
+  return geminiJson(parts, key, Deno.env.get('GEMINI_MODEL') || undefined);
 }
 
 export async function organizeNote(input: ExtractInput): Promise<unknown> {

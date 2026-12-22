@@ -13,5 +13,5 @@ test('all-day events', () => {
 });
 
 test('escapes text and builds the summary', () => {
-  expect(ics).toContain('SUMMARY:PLS 2010: Midterm\; part 1\\, essays (25%)');
+  expect(ics).toContain('SUMMARY:PLS 2010: Midterm\\; part 1\\, essays (25%)');
 });

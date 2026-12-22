@@ -9,3 +9,6 @@ export function relativeDue(due: string, today: string): string {
   if (d < 14) return `In ${d} days`;
   return `In ${Math.round(d / 7)} weeks`;
 }
+
+/** The YYYY-MM-DD date n days before the given one. */
+export const daysBefore = (iso: string, n: number): string => new Date((day(iso) - n) * 86_400_000).toISOString().slice(0, 10);

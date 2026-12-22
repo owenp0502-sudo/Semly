@@ -1,14 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
-import type { ClassRow, ItemRow as Item } from '@/features/semester/useSemester';
+import { relativeDue } from '@/features/semester/relative';
+import { useMarkDone } from '@/features/semester/useMarkDone';
+import { dueOn, type ClassRow, type ItemRow as Item } from '@/features/semester/useSemester';
+import { todayIso } from '@/features/semester/weeks';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
+import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { Icon } from '@/ui/icons';
+import { Rise } from '@/ui/motion';
+import { PageSkeleton } from '@/ui/Skeleton';
+import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
 
 type Category = { id: string; name: string; weight: number };
@@ -42,28 +49,63 @@ export default function ClassPage() {
     });
   }, [id]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/semester'));
+  const snack = useSnack();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const setDone = useCallback(async (itemId: string, done: boolean) => {
+    const put = (status: Item['status']) => setItems((all) => all.map((x) => (x.id === itemId ? { ...x, status } : x)));
+    put(done ? 'done' : 'open');
+    const { error } = await supabase.from('items').update({ status: done ? 'done' : 'open' }).eq('id', itemId);
+    if (error) put(done ? 'open' : 'done');
+    return !error;
+  }, []);
+  const markDone = useMarkDone(setDone);
+
+  async function remove() {
+    const { error } = await supabase.from('classes').delete().eq('id', id);
+    if (error) return snack('The class wasn’t deleted. Try again.');
+    router.replace('/semester');
+  }
+
   const prof = cls?.professor;
+  const today = todayIso();
+  const next = items.find((i) => i.status === 'open' && dueOn(i) && dueOn(i)! >= today);
+  const doneCount = items.filter((i) => i.status === 'done').length;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 20, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' }}>
-        <Icon name="back" color={colors.ash} />
-        <Text style={{ color: colors.ash, fontSize: 15, fontFamily: font.medium }}>Back</Text>
-      </Pressable>
+      <BackLink fallback="/semester" />
 
-      {loading ? <ActivityIndicator color={colors.ink} /> : !cls ? (
+      {loading ? <PageSkeleton /> : !cls ? (
         <Card><Text variant="title">This class isn’t here anymore</Text></Card>
       ) : (
         <>
-          <View style={{ gap: 10, paddingHorizontal: 4 }}>
-            <Text variant="sub">{[cls.code, cls.meeting_info].filter(Boolean).join(', ')}</Text>
-            <Text variant="h1" accessibilityRole="header">{cls.name}</Text>
-          </View>
+          <Rise>
+            <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 22 }}>
+              <View style={{ gap: 8 }}>
+                <Text accessibilityRole="header" style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 32, lineHeight: 35, letterSpacing: -1.2 }}>{cls.name}</Text>
+                <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>{[cls.code, cls.meeting_info].filter(Boolean).join(', ')}</Text>
+              </View>
+              {next ? (
+                <View style={{ gap: 3 }}>
+                  <Text style={{ color: colors.inkMuted, fontSize: 13 }}>Next up</Text>
+                  <Text style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 }}>{next.title}</Text>
+                  <Text style={{ color: colors.inkMuted, fontSize: 14 }}>{relativeDue(dueOn(next)!, today)}, {fmtDay(dueOn(next)!)}</Text>
+                </View>
+              ) : null}
+              {items.length ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: '#3A3A39', overflow: 'hidden' }}>
+                    <View style={{ height: 6, borderRadius: 3, width: `${(doneCount / items.length) * 100}%`, backgroundColor: colors.inkText }} />
+                  </View>
+                  <Text numeric style={{ color: colors.inkMuted, fontSize: 13 }}>{doneCount} of {items.length} done</Text>
+                </View>
+              ) : null}
+            </View>
+          </Rise>
 
           {cats.length ? (
             <Card style={{ gap: 12 }}>
-              <Text variant="label">How you’re graded</Text>
+              <Text variant="title">How you’re graded</Text>
               <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', gap: 2 }}>
                 {cats.map((c, k) => <View key={c.id} style={{ flex: Math.max(c.weight, 0.5), backgroundColor: SHADES[Math.min(k, SHADES.length - 1)] }} />)}
               </View>
@@ -79,7 +121,7 @@ export default function ClassPage() {
 
           {policies.length ? (
             <View style={{ gap: 10 }}>
-              <Text variant="label" style={{ paddingHorizontal: 4 }}>Rules from the syllabus</Text>
+              <Text variant="title" style={{ paddingHorizontal: 4 }}>Rules from the syllabus</Text>
               <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
                 {policies.map((p, k) => (
                   <View key={p.id} style={{ flexDirection: 'row', gap: 14, paddingVertical: 13, paddingHorizontal: 18, borderTopWidth: k ? 1 : 0, borderTopColor: '#ECECEA' }}>
@@ -101,16 +143,24 @@ export default function ClassPage() {
           ) : null}
 
           <View style={{ gap: 10 }}>
-            <Text variant="label" style={{ paddingHorizontal: 4 }}>Every deadline</Text>
+            <Text variant="title" style={{ paddingHorizontal: 4 }}>Every deadline</Text>
             <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
+              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
             </Card>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Ask about it" variant="secondary" onPress={() => router.push('/ask')} style={{ flex: 1 }} />
-            <Button label="Study for it" onPress={() => router.push('/tutor')} style={{ flex: 1 }} />
-          </View>
+          {confirmDelete ? (
+            <Card style={{ gap: 12 }}>
+              <Text variant="title">Delete {cls.code ?? cls.name}?</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Its deadlines, grading and rules are removed for good. Files stay in your vault under Unsorted.</Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button label="Keep it" variant="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
+                <Button label="Delete class" onPress={remove} style={{ flex: 1 }} />
+              </View>
+            </Card>
+          ) : (
+            <Button label="Delete class" variant="ghost" onPress={() => setConfirmDelete(true)} />
+          )}
         </>
       )}
     </ScrollView>

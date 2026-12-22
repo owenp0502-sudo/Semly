@@ -9,6 +9,7 @@ type Props = {
   variant?: 'primary' | 'secondary' | 'ghost' | 'inverse';
   disabled?: boolean;
   style?: ViewStyle;
+  textColor?: string;
 };
 
 const look = {
@@ -18,7 +19,9 @@ const look = {
   inverse: { bg: colors.surface, fg: colors.ink, border: colors.surface },
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled, style }: Props) {
+export function Button({ label, onPress, variant = 'primary', disabled, style, textColor }: Props) {
+  // Sizing in the row belongs to the outside; the look belongs to the part that presses in
+  const { flex, alignSelf, marginTop, ...inner } = style ?? {};
   const l = look[variant];
   return (
     <Pressy
@@ -27,6 +30,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, style }:
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      outerStyle={{ flex, alignSelf, marginTop }}
       style={[
         {
           minHeight: 52,
@@ -39,10 +43,10 @@ export function Button({ label, onPress, variant = 'primary', disabled, style }:
           justifyContent: 'center',
           opacity: disabled ? 0.35 : 1,
         },
-        style,
+        inner,
       ]}
     >
-      <Text style={{ fontFamily: font.semibold, fontSize: 15, color: l.fg }}>{label}</Text>
+      <Text style={{ fontFamily: font.semibold, fontSize: 15, color: textColor ?? l.fg }}>{label}</Text>
     </Pressy>
   );
 }

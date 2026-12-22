@@ -15,7 +15,8 @@ export async function acceptClass(id: string, classId: string, docType: string |
 
 /** Removes every stored page, then the row. The row goes even if storage cleanup fails. */
 export async function deleteFile(file: { id: string; storage_path: string | null; page_paths: string[] }): Promise<'deleted' | 'deleted_storage_failed'> {
-  const paths = file.page_paths?.length ? file.page_paths : file.storage_path ? [file.storage_path] : [];
+  // A PDF has its original plus page images, so both lists count
+  const paths = [...new Set([...(file.page_paths ?? []), ...(file.storage_path ? [file.storage_path] : [])])];
   let storageFailed = false;
   if (paths.length) {
     try {
