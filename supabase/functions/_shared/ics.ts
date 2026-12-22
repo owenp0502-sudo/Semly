@@ -1,7 +1,7 @@
 // Pure ICS builder shared by the calendar Edge Function and Jest.
 export type IcsItem = { id: string; title: string; classCode: string | null; dueOn: string; weight: number | null };
 
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const compact = (d: string) => d.replace(/-/g, '');
 
 function nextDay(d: string): string {

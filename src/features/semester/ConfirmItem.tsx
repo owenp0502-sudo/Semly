@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { parseDate } from '../../../supabase/functions/_shared/syllabus';
-import { colors, font } from '@/theme/tokens';
+import { font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import type { ClassRow, ItemRow } from './useSemester';
 
@@ -33,14 +34,7 @@ export function ConfirmItem({ item, cls, onSaved, first }: { item: ItemRow; cls?
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <TextInput
-          accessibilityLabel={`Due date for ${item.title}`}
-          value={value}
-          onChangeText={setValue}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={colors.ash}
-          style={{ flex: 1, minHeight: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.chip, fontSize: 15, fontFamily: font.medium, color: colors.ink }}
-        />
+        <DateField label={`Due date for ${item.title}`} value={value} onChange={setValue} />
         <Button label={saving ? 'Saving…' : 'Confirm'} disabled={!valid || saving} onPress={save} style={{ minHeight: 46, paddingHorizontal: 16 }} />
       </View>
       {error ? <Text accessibilityRole="alert" style={{ fontFamily: font.semibold }}>{error}</Text> : null}

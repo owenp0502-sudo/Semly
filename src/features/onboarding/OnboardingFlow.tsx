@@ -14,7 +14,7 @@ import { STEPS, type Option } from './steps';
 
 type Props = { onGetPro: () => void; onStartFree: () => void; onSignIn?: () => void };
 
-const PUSH_NOTE = 'Notifications on iPhone work after you add Semly to your Home Screen. We’ll email you reminders until then.';
+const PUSH_NOTE = 'On iPhone, notifications need Semly on your Home Screen. You can add it later from Settings.';
 const PRO_LINES = { tutor: 'A tutor for every class', chat: 'Unlimited questions about your classes' };
 const FREE_LINES = ['Syllabus scanner', 'Your whole semester, week by week', 'Calendar link', 'Vault and organized notes'];
 
@@ -217,8 +217,8 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
               if (want) {
                 const r = await requestPushIfPossible();
                 if (r === 'needs_home_screen') setPushNote(PUSH_NOTE);
-                else if (r === 'unsupported') setPushNote('This browser can’t show notifications. We’ll email you reminders instead.');
-                else if (r === 'denied') setPushNote('Notifications are blocked in your browser settings. We’ll email you reminders instead.');
+                else if (r === 'unsupported') setPushNote('This browser can’t show notifications.');
+                else if (r === 'denied') setPushNote('Notifications are blocked in your browser settings.');
               }
             }, true)}
             {pushNote ? <Text variant="sub" style={{ paddingHorizontal: 4 }}>{pushNote}</Text> : null}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { acceptClass } from '@/features/vault/fileActions';
 import { useVault, type VaultFile } from '@/features/vault/useVault';
 import { VaultGraph } from '@/features/vault/VaultGraph';
@@ -8,7 +8,9 @@ import { VaultList } from '@/features/vault/VaultList';
 import { colors, font } from '@/theme/tokens';
 import { EmptyState } from '@/ui/EmptyState';
 import { Icon } from '@/ui/icons';
+import { Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
+import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 
 export default function Vault() {
@@ -24,7 +26,7 @@ export default function Vault() {
     </Pressable>
   );
 
-  if (v.loading) return <Screen title="Vault"><ActivityIndicator color={colors.ink} /></Screen>;
+  if (v.loading) return <Screen title="Vault"><PageSkeleton /></Screen>;
   if (!v.files.length)
     return (
       <Screen title="Vault" right={add}>
@@ -36,9 +38,9 @@ export default function Vault() {
     <Screen title="Vault" subtitle={`${v.files.length} ${v.files.length === 1 ? 'file' : 'files'} across ${v.classes.length} ${v.classes.length === 1 ? 'class' : 'classes'}`} right={add}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 24, paddingHorizontal: 16, minHeight: 48 }}>
-          <Icon name="search" size={18} color={colors.ash} />
-          <TextInput accessibilityLabel="Search your vault" value={query} onChangeText={setQuery} placeholder="Search files and topics" placeholderTextColor={colors.ash}
-            style={{ flex: 1, minHeight: 48, fontSize: 15, fontFamily: font.regular, color: colors.ink }} />
+          <View style={{ width: 18, flexShrink: 0 }}><Icon name="search" size={18} color={colors.ash} /></View>
+          <TextInput accessibilityLabel="Search your vault" value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={colors.ash}
+            style={{ flex: 1, minWidth: 0, minHeight: 48, fontSize: 16, fontFamily: font.regular, color: colors.ink }} />
         </View>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, padding: 4 }}>
           {(['list', 'graph'] as const).map((k) => (
@@ -49,12 +51,14 @@ export default function Vault() {
           ))}
         </View>
       </View>
+      <Rise key={view}>
       {view === 'list' ? (
         <VaultList classes={v.classes} files={v.files} query={query} onOpen={open}
           onAccept={async (f, classId) => { await acceptClass(f.id, classId, f.doc_type); v.refresh(); }} />
       ) : (
         <VaultGraph classes={v.classes} files={v.files.filter((f) => !query.trim() || f.title.toLowerCase().includes(query.trim().toLowerCase()) || f.topics.some((t) => t.includes(query.trim().toLowerCase())))} onOpen={open} />
       )}
+      </Rise>
     </Screen>
   );
 }

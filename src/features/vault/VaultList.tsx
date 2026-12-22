@@ -18,7 +18,7 @@ const iconFor = (f: VaultFile): IconName => (f.mime?.startsWith('image/') ? 'cam
 const label = (c?: VaultClass) => (c ? c.code ?? c.name : '');
 
 function FileRow({ f, onOpen, first }: { f: VaultFile; onOpen: (f: VaultFile) => void; first?: boolean }) {
-  const note = f.status === 'processing' ? 'Reading…' : f.status === 'failed' ? 'Couldn’t read this' : f.topics.slice(0, 3).join(', ');
+  const note = f.status === 'processing' ? 'Reading…' : f.status === 'failed' ? 'Didn’t finish. Open it to try again.' : f.topics.slice(0, 3).join(', ');
   return (
     <Pressable
       accessibilityRole="button"

@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
   // 5. Replace what earlier syllabus scans wrote for this class
   const { data: oldSyllabi } = await db.from('files').select('id').eq('class_id', cls.id).eq('doc_type', 'syllabus');
   const oldIds = [...(oldSyllabi ?? []).map((f: { id: string }) => f.id), fileId];
+  const { data: doneRows } = await db.from('items').select('title').eq('class_id', cls.id).eq('status', 'done').in('source_file_id', oldIds);
+  const done = new Set((doneRows ?? []).map((d: { title: string }) => d.title.trim().toLowerCase()));
   await db.from('items').delete().eq('class_id', cls.id).in('source_file_id', oldIds);
   await db.from('policies').delete().eq('class_id', cls.id).in('source_file_id', oldIds);
   await db.from('grade_categories').delete().eq('class_id', cls.id);
@@ -133,6 +135,7 @@ Deno.serve(async (req) => {
       extraction.items.map((i) => ({
         user_id: userId, class_id: cls.id, title: i.title, type: i.type, week: i.week, weight: i.weight,
         due_at: i.dueOn ? `${i.dueOn}T12:00:00Z` : null, needs_confirmation: i.needsConfirmation, source_file_id: fileId,
+        status: done.has(i.title.trim().toLowerCase()) ? 'done' : 'open', // a re-scan keeps what was checked off
       })),
     );
   if (extraction.policies.length)

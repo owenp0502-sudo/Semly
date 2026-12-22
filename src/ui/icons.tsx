@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings' | 'trend' | 'target' | 'award' | 'leaf' | 'book' | 'flag' | 'briefcase' | 'bulb' | 'bell' | 'school' | 'spark';
+export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings' | 'trend' | 'target' | 'award' | 'leaf' | 'book' | 'flag' | 'briefcase' | 'bulb' | 'bell' | 'school' | 'spark' | 'user' | 'download' | 'phone' | 'signout';
 
 const paths: Record<IconName, React.ReactNode> = {
   today: <><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></>,
@@ -18,7 +18,7 @@ const paths: Record<IconName, React.ReactNode> = {
   calendar: <><Path d="M4 6.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><Path d="M4 10h16M8.5 2.5v4M15.5 2.5v4" /></>,
   chevron: <Path d="m9 6 6 6-6 6" />,
   search: <><Circle cx="11" cy="11" r="6.5" /><Path d="m16 16 4.5 4.5" /></>,
-  settings: <><Circle cx="12" cy="12" r="3" /><Path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  settings: <><Path d="M4 7.5h8M17.5 7.5H20M4 16.5h2.5M12 16.5h8" /><Circle cx="14.7" cy="7.5" r="2.7" /><Circle cx="9.3" cy="16.5" r="2.7" /></>,
   trend: <Path d="M3.5 17.5 9 12l3.5 3.5 8-8M15 7.5h5.5V13" />,
   target: <><Circle cx="12" cy="12" r="8.5" /><Circle cx="12" cy="12" r="4.5" /><Circle cx="12" cy="12" r="0.8" /></>,
   award: <><Circle cx="12" cy="9" r="5.5" /><Path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" /></>,
@@ -30,6 +30,10 @@ const paths: Record<IconName, React.ReactNode> = {
   bell: <><Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><Path d="M10 21h4" /></>,
   school: <><Path d="M3 10 12 4.5 21 10" /><Path d="M5 10v9M19 10v9M9.5 19v-5h5v5M3 19.5h18" /></>,
   spark: <Path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
+  user: <><Circle cx="12" cy="8.5" r="4" /><Path d="M4.5 20c.8-3.8 3.7-5.5 7.5-5.5s6.7 1.7 7.5 5.5" /></>,
+  download: <Path d="M12 4v11M7.5 11 12 15.5 16.5 11M4.5 19.5h15" />,
+  phone: <><Path d="M7.5 3h9a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3z" /><Path d="M10.5 18h3" /></>,
+  signout: <Path d="M14 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h8M10 12h10M16.5 8.5 20 12l-3.5 3.5" />,
   trash: <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
 };
 

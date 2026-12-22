@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { RouteGate } from '@/features/routing/RouteGate';
 import { colors } from '@/theme/tokens';
+import { SnackProvider } from '@/ui/Snack';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -26,10 +27,12 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <AuthProvider>
       <RouteGate>
+      <SnackProvider>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
       </Stack>
+      </SnackProvider>
       </RouteGate>
       </AuthProvider>
     </SafeAreaProvider>

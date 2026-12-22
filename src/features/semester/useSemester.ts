@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
+import { readCache, writeCache } from '@/lib/screenCache';
 import { supabase } from '@/lib/supabase';
 import type { Suggestion } from './Suggestions';
 import { buildRuler, heaviestWeek, termRange, todayIso, weekOf, type Range, type RulerWeek } from './weeks';
@@ -39,16 +40,20 @@ export type Semester = {
   today: string;
   classById: (id: string) => ClassRow | undefined;
   refresh: () => Promise<void>;
+  /** Checks a deadline off, or puts it back. False when it didn’t save. */
+  setDone: (id: string, done: boolean) => Promise<boolean>;
 };
+
+type Data = { classes: ClassRow[]; items: ItemRow[]; terms: TermRow[]; suggestions: Suggestion[] };
+const EMPTY: Data = { classes: [], items: [], terms: [], suggestions: [] };
 
 export const dueOn = (i: ItemRow) => (i.due_at ? i.due_at.slice(0, 10) : null);
 
 export function useSemester(): Semester {
-  const [loading, setLoading] = useState(true);
-  const [classes, setClasses] = useState<ClassRow[]>([]);
-  const [items, setItems] = useState<ItemRow[]>([]);
-  const [terms, setTerms] = useState<TermRow[]>([]);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const cached = readCache<Data>('semester');
+  const [loading, setLoading] = useState(!cached);
+  const [data, setData] = useState<Data>(cached ?? EMPTY);
+  const { classes, items, terms, suggestions } = data;
 
   const refresh = useCallback(async () => {
     const [c, i, t, sg] = await Promise.all([
@@ -57,11 +62,28 @@ export function useSemester(): Semester {
       supabase.from('terms').select('id, name, starts_on, ends_on'),
       supabase.from('suggestions').select('id, item_id, field, old_value, new_value, source_file_id').eq('status', 'pending'),
     ]);
-    setSuggestions((sg.data as Suggestion[]) ?? []);
-    setClasses((c.data as ClassRow[]) ?? []);
-    setItems((i.data as ItemRow[]) ?? []);
-    setTerms((t.data as TermRow[]) ?? []);
+    if (!c.error && !i.error) {
+      const next: Data = {
+        classes: (c.data as ClassRow[]) ?? [], items: (i.data as ItemRow[]) ?? [],
+        terms: (t.data as TermRow[]) ?? [], suggestions: (sg.data as Suggestion[]) ?? [],
+      };
+      writeCache('semester', next);
+      setData(next);
+    }
     setLoading(false);
+  }, []);
+
+  const setDone = useCallback(async (id: string, done: boolean) => {
+    const put = (status: ItemRow['status']) =>
+      setData((d) => {
+        const next = { ...d, items: d.items.map((x) => (x.id === id ? { ...x, status } : x)) };
+        writeCache('semester', next);
+        return next;
+      });
+    put(done ? 'done' : 'open');
+    const { error } = await supabase.from('items').update({ status: done ? 'done' : 'open' }).eq('id', id);
+    if (error) put(done ? 'open' : 'done');
+    return !error;
   }, []);
 
   useFocusEffect(
@@ -92,6 +114,7 @@ export function useSemester(): Semester {
       today,
       classById: (id: string) => map.get(id),
       refresh,
+      setDone,
     };
-  }, [loading, classes, items, terms, suggestions, refresh]);
+  }, [loading, classes, items, terms, suggestions, refresh, setDone]);
 }
