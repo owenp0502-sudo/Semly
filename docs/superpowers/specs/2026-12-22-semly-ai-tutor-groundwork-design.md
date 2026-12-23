@@ -32,3 +32,12 @@ Evidence is only what the student uploaded. AI-written study guides are never ev
 - Search matches words, not meaning ("absent" won't find "attendance"). Meaning search uses the empty `embedding` column later.
 - Practice with new numbers (math, physics) can't be proven by a quote. Later: code solves the problem, the AI only words it.
 - Everything rests on the transcription. A misread page gives a faithful quote of a wrong word, which is why the page itself is one tap away.
+
+## Ask is built (2026-12-23), on the free tier
+- **Models:** Ask uses Gemini Flash-Lite (about 500 free requests a day, 2 per question, so about 250 questions a day for everyone together). Reading files keeps the stronger Flash (about 20 a day each on 3.8 and 3.6). Limits are per project and reported by developers, not published by Google; AI Studio shows the real ones.
+- **Why the smaller model is safe:** code checks every quote whichever model wrote it.
+- **Counting:** 200 questions a month each while `TESTING` is true in `_shared/ask.ts`; then 10 on Free. AI failures aren't counted.
+- **Deadlines and weights** skip the second read when the sentence only repeats that one fact; anything else gets it.
+- **First real check** (`supabase/checks/ai-check.ts`, an invented class): 14 of 14 right, 8 answerable and 6 not, nothing made up. Syllabus scan 6 of 6 items right. 4 of 5 practice questions kept.
+- **Not yet checked:** real syllabi, photos, long PDFs, several classes at once.
+- Free-tier content can be used by Google, so: the founder's own files only until billing is on.

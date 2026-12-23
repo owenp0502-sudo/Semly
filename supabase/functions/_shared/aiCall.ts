@@ -1,5 +1,7 @@
 // One Gemini JSON call that survives overloads. Pure enough for Jest: fetch and sleep are injected.
-export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+/** Free tier: about 20 requests a day on each Flash model, about 500 on Flash-Lite. Reading files gets Flash; Ask starts on Lite. */
+export const LITE = 'gemini-3.5-flash-lite';
+export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', LITE];
 
 /** Worth another try, maybe on another model: rate limits, overloads, server hiccups, a retired model. */
 const RETRY = new Set([404, 429, 500, 502, 503, 504]);
@@ -15,7 +17,9 @@ export async function geminiJson(parts: unknown[], key: string, preferred?: stri
   const plan = [{ model: models[0], wait: 0 }, { model: models[0], wait: 1500 }, ...models.slice(1).map((model) => ({ model, wait: 500 }))];
   const start = deps.now();
   let last = 'ai_error: no answer';
+  const spent = new Set<string>(); // out of free requests; asking the same model again only wastes time
   for (const { model, wait } of plan) {
+    if (spent.has(model)) continue;
     if (deps.now() - start > BUDGET_MS) break;
     if (wait) await deps.sleep(wait);
     let res: Response;
@@ -31,6 +35,7 @@ export async function geminiJson(parts: unknown[], key: string, preferred?: stri
     }
     if (!res.ok) {
       last = `ai_error ${res.status} (${model}): ${(await res.text()).slice(0, 300)}`;
+      if (res.status === 429 || res.status === 404) spent.add(model);
       if (RETRY.has(res.status)) continue;
       throw new Error(last);
     }

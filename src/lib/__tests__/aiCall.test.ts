@@ -46,3 +46,9 @@ test('finds every stored file, across folders and pages of results', async () =>
   expect(paths).toContain('u/f1/a.pdf');
   expect(paths).toContain(`u/f2/${PAGE + 1}.jpg`);
 });
+
+test('a model that is out of free requests is not asked twice', async () => {
+  const r = run([bad(429), ok({ a: 1 })]);
+  await expect(r.p).resolves.toEqual({ a: 1 });
+  expect(r.urls).toEqual([MODELS[0], MODELS[1]]);
+});

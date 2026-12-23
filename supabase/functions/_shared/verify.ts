@@ -133,3 +133,10 @@ function claimOf(b: Block): string {
       return '';
   }
 }
+
+/** Stricter than supports: every meaningful word of the claim is in the quote, so it can only be saying less. */
+export function onlyRestates(claim: string, quote: string): boolean {
+  if (!sameMeaningWords(claim, quote)) return false;
+  const have = new Set(content(quote));
+  return content(claim).every((w) => have.has(w));
+}

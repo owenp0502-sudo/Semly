@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { AskBar } from '@/features/ask/AskBar';
 import { BlankHero } from '@/features/semester/blank';
 import { fmtDay } from '@/features/semester/format';
 import { relativeDue } from '@/features/semester/relative';
@@ -91,6 +92,8 @@ export default function Study() {
         </Rise>
       ) : null}
 
+      <AskBar />
+
       {guides.length ? (
         <Rise delay={80} style={{ gap: 10 }}>
           <Text variant="title" style={{ paddingHorizontal: 4 }}>Study guides</Text>
@@ -129,7 +132,7 @@ export default function Study() {
 
       <View style={{ borderWidth: 1.5, borderColor: colors.line, borderRadius: 24, padding: 20, gap: 6 }}>
         <Text variant="title" style={{ fontSize: 16 }}>Coming next</Text>
-        <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Ask questions about your classes, and a tutor that writes practice from your own material.</Text>
+        <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>A tutor that writes practice questions from your own slides and notes, and shows you what to go back over.</Text>
       </View>
     </Screen>
   );

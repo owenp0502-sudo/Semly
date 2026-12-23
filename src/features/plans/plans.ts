@@ -66,7 +66,7 @@ export const COMPARE: { label: string; soon?: boolean; free: Cell; plus: Cell; p
   { label: 'Semester and calendar link', free: true, plus: true, pro: true },
   { label: 'Vault and study guides', free: true, plus: true, pro: true },
   { label: 'Deadline reminders', soon: true, free: true, plus: true, pro: true },
-  { label: 'Questions about your classes', soon: true, free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
+  { label: 'Questions about your classes', free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
   { label: 'Grade goals', soon: true, free: false, plus: true, pro: true },
   { label: 'Weekly plan', soon: true, free: false, plus: true, pro: true },
   { label: 'Tutor and practice', soon: true, free: false, plus: false, pro: true },

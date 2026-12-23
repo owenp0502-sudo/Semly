@@ -4,7 +4,7 @@
 //   3. A second AI read, which can only remove, checks that each quote really says it.
 //   4. Nothing left means "not in your files", never a guess.
 // Pure: the AI call is passed in, so Jest can play a lying AI.
-import { fuzzyContains, supports } from './verify.ts';
+import { fuzzyContains, onlyRestates, supports } from './verify.ts';
 
 export type Evidence = {
   key: string;
@@ -14,8 +14,10 @@ export type Evidence = {
   /** 'page' is text from a file; the rest are facts read from the syllabus and shown on the semester. */
   kind: 'page' | 'deadline' | 'grade' | 'rule';
   text: string;
+  /** Set on facts, so they can open their class. */
+  classId?: string;
 };
-export type Cite = { fileId: string | null; title: string; page: number | null; kind: Evidence['kind']; quote: string };
+export type Cite = { classId?: string; fileId: string | null; title: string; page: number | null; kind: Evidence['kind']; quote: string };
 export type Claim = { text: string; cites: Cite[] };
 export type Answer =
   | { status: 'answered'; claims: Claim[]; removed: number }
@@ -58,7 +60,7 @@ export function deadlineEvidence(items: Item[], className: string): Omit<Evidenc
     fileId: i.source_file_id,
     title: `${className} syllabus`,
     page: null,
-    text: `${i.title} (${i.type}) in ${className}: ${i.due_at ? `due ${longDate(i.due_at)}` : 'the syllabus gives no exact date'}${i.weight ? `, worth ${Number(i.weight)}% of the final grade` : ''}${i.due_at && i.needs_confirmation ? ', and this date still needs confirming' : ''}.`,
+    text: `${i.title} (${i.type}) in ${className}: ${i.due_at ? `${i.type === 'exam' || i.type === 'quiz' ? 'on' : 'due'} ${longDate(i.due_at)}` : 'the syllabus gives no exact date'}${i.weight ? `, worth ${Number(i.weight)}% of the final grade` : ''}${i.due_at && i.needs_confirmation ? ', and this date still needs confirming' : ''}.`,
   }));
 }
 
@@ -75,15 +77,18 @@ const RULES = `Rules, checked by a program that deletes anything breaking them:
 - Say only what the quote says, with its own words, names, numbers and dates. Keep every "not", "never", "only" and "unless".
 - If the evidence doesn't answer it, say so. That is a good answer. Guessing is the worst answer.`;
 
-export const answerPrompt = (question: string, ev: Evidence[]) => `You answer one college student's question from their own class files. Return JSON only.
+export type Context = { today?: string; earlier?: string[] };
+
+export const answerPrompt = (question: string, ev: Evidence[], ctx: Context = {}) => `You answer one college student's question from their own class files. Return JSON only.
 
 ${show(ev)}
 
-Question: ${JSON.stringify(question.slice(0, 500))}
+${ctx.today ? `Today is ${longDate(ctx.today)}. Use it only to choose which deadlines the question is about. Never count days or say "tomorrow"; give the date as the evidence writes it.\n` : ''}${ctx.earlier?.length ? `The student's earlier questions, only to understand words like "it": ${JSON.stringify(ctx.earlier.slice(-2).map((q) => q.slice(0, 200)))}\n` : ''}Question: ${JSON.stringify(question.slice(0, 500))}
 
 Return { "answered": boolean, "claims": [ { "text": string, "refs": [ { "id": string, "quote": string } ] } ] }
 - "claims" together are the whole answer, most direct part first, one short plain sentence each, at most 5.
 - "answered" is false, with no claims, when the evidence doesn't contain the answer.
+- Evidence that says something isn't set or isn't given is an answer: tell the student that.
 ${RULES}`;
 
 export const practicePrompt = (topic: string | null, count: number, ev: Evidence[]) => `You write practice questions for one college student from their own class files, at the level those files are written. Return JSON only.
@@ -96,7 +101,7 @@ ${topic ? `Topic: ${JSON.stringify(topic.slice(0, 200))}\n` : ''}Return { "quest
 - Test understanding, not where a word sits on the page. Don't give the answer away in the prompt.
 ${RULES}`;
 
-const judgePrompt = (pairs: { text: string; quotes: string[] }[]) => `You check another writer's work. For each item decide if the quotes, read alone, fully say the statement: same meaning, same direction (who does what to whom), nothing added. When unsure, answer false. Return JSON only: { "ok": [boolean] }, one per item, in order.
+const judgePrompt = (pairs: { text: string; quotes: string[] }[]) => `You check another writer's work. For each item decide if the quotes, read alone, back up the statement: everything it says is in the quotes, with the same meaning and the same direction (who does what to whom). The statement may be shorter, reworded, or leave details out, such as which class it is; that is still true. It is false if it adds anything, changes anything, or leaves out something that makes it misleading. When unsure, answer false. Return JSON only: { "ok": [boolean] }, one per item, in order.
 
 ${pairs.map((p, i) => `Item ${i + 1}\nStatement: ${JSON.stringify(p.text)}\nQuotes: ${JSON.stringify(p.quotes)}`).join('\n\n')}`;
 
@@ -106,7 +111,7 @@ function cites(refs: unknown, ev: Evidence[]): Cite[] {
   for (const r of arr(refs)) {
     const e = ev.find((x) => x.key === str(obj(r).id));
     const quote = str(obj(r).quote);
-    if (e && quote && fuzzyContains(e.text, quote)) out.push({ fileId: e.fileId, title: e.title, page: e.page, kind: e.kind, quote });
+    if (e && quote && fuzzyContains(e.text, quote)) out.push({ ...(e.classId ? { classId: e.classId } : {}), fileId: e.fileId, title: e.title, page: e.page, kind: e.kind, quote });
   }
   return out.slice(0, 3);
 }
@@ -121,9 +126,9 @@ async function agree(pairs: { text: string; quotes: string[] }[], ai: Ai): Promi
 /** One quote must carry the whole claim. Stitching two together is how true sentences become false ones. */
 const carried = (text: string, c: Cite[]) => c.filter((x) => supports(text, x.quote));
 
-export async function answerQuestion(question: string, ev: Evidence[], ai: Ai): Promise<Answer> {
+export async function answerQuestion(question: string, ev: Evidence[], ai: Ai, ctx: Context = {}): Promise<Answer> {
   if (!ev.length || !question.trim()) return { status: 'not_in_files', removed: 0 };
-  const raw = obj(await ai(answerPrompt(question, ev)));
+  const raw = obj(await ai(answerPrompt(question, ev, ctx)));
   const proposed = raw.answered === true ? arr(raw.claims).slice(0, MAX_CLAIMS) : [];
   const checked = proposed
     .map((c) => {
@@ -132,8 +137,11 @@ export async function answerQuestion(question: string, ev: Evidence[], ai: Ai): 
       return text && good.length ? { text, cites: good } : null;
     })
     .filter((c): c is Claim => c !== null);
-  const ok = await agree(checked.map((c) => ({ text: c.text, quotes: c.cites.map((x) => x.quote) })), ai);
-  const claims = checked.filter((_, i) => ok[i]);
+  // A deadline or weight is one fact on one line that Semly wrote itself. Repeating only its words can't twist it, so it skips the second read.
+  const sure = (c: Claim) => c.cites.some((x) => x.kind !== 'page' && onlyRestates(c.text, x.quote));
+  const doubt = checked.filter((c) => !sure(c));
+  const ok = await agree(doubt.map((c) => ({ text: c.text, quotes: c.cites.map((x) => x.quote) })), ai);
+  const claims = checked.filter((c) => sure(c) || ok[doubt.indexOf(c)]);
   const removed = proposed.length - claims.length;
   return claims.length ? { status: 'answered', claims, removed } : { status: 'not_in_files', removed };
 }
