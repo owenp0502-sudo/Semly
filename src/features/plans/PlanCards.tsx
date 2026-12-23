@@ -22,7 +22,7 @@ type Props = {
 /** The three plans. Plus is the only black card, so the eye lands there first. */
 export function PlanCards({ current, picked, onPick, onFree }: Props) {
   const { wide } = useLayout();
-  const [billing, setBilling] = useState<Billing>('term');
+  const [billing, setBilling] = useState<Billing>('month');
   const order: Plan[] = wide ? ['free', 'plus', 'pro'] : ['plus', 'pro', 'free'];
 
   const card = (id: Plan, i: number) => {
@@ -53,6 +53,7 @@ export function PlanCards({ current, picked, onPick, onFree }: Props) {
               <Text style={{ fontSize: 15, fontFamily: font.medium, color: dim }}>{price.per}</Text>
             </View>
             <Text style={{ fontSize: 13, lineHeight: 18, color: dim }}>{price.note}</Text>
+            {price.other ? <Text style={{ fontSize: 13, lineHeight: 18, fontFamily: font.semibold, color: fg }}>{price.other}</Text> : null}
           </View>
 
           <View style={{ gap: 14 }}>
@@ -92,7 +93,7 @@ export function PlanCards({ current, picked, onPick, onFree }: Props) {
   return (
     <View style={{ gap: 16 }}>
       <View style={{ width: '100%', maxWidth: 420, alignSelf: wide ? 'center' : 'stretch' }}>
-        <Segments<Billing> options={[{ value: 'term', label: `By the term, save ${leastSaving()}%+` }, { value: 'month', label: 'Monthly' }]} value={billing} onChange={setBilling} />
+        <Segments<Billing> options={[{ value: 'month', label: 'Monthly' }, { value: 'term', label: `Full term, save ${leastSaving()}%+` }]} value={billing} onChange={setBilling} />
       </View>
       <View style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'center' } : { gap: 12 }}>{order.map(card)}</View>
     </View>

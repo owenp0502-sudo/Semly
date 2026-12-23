@@ -8,17 +8,21 @@ test('the saving shown is true for both paid plans', () => {
     expect(PRICES[p].term).toBeLessThanOrEqual(full * (1 - termSaving(p) / 100));
     expect(termSaving(p)).toBeGreaterThanOrEqual(leastSaving());
   }
-  expect(priceLines('plus', 'term')).toMatchObject({ amount: '$12.99', per: 'a term' });
+  expect(priceLines('plus', 'term')).toMatchObject({ amount: '$12.99', per: 'for the full term' });
 });
 
-test('Plus is recommended, never called popular, and switching to monthly changes the price', async () => {
+test('Plus is recommended, never called popular, and both ways to pay are shown', async () => {
   await render(<PlanCards onPick={() => {}} />);
   expect(screen.getAllByText('Recommended')).toHaveLength(1);
   expect(screen.getAllByText('Recommended for exams')).toHaveLength(1);
   expect(screen.queryByText(/popular/i)).toBeNull();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Monthly' }));
-  expect(screen.getByText('$4.99')).toBeTruthy();
-  expect(screen.getByText('$11.99')).toBeTruthy();
+  expect(screen.getByText('$3.99')).toBeTruthy();
+  expect(screen.getByText('$8.99')).toBeTruthy();
+  expect(screen.getByText('Or $12.99 for the full term, and save 18%.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: /Full term/ }));
+  expect(screen.getByText('$12.99')).toBeTruthy();
+  expect(screen.getByText('$29.99')).toBeTruthy();
+  expect(screen.getByText('Or $8.99 a month.')).toBeTruthy();
 });
 
 test('picking and undoing a plan', async () => {

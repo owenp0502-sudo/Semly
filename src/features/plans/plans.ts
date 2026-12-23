@@ -8,8 +8,8 @@ export const CHECKOUT_OPEN = false;
 export const TERM_MONTHS = 4;
 
 export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
-  plus: { month: 4.99, term: 12.99 },
-  pro: { month: 11.99, term: 29.99 },
+  plus: { month: 3.99, term: 12.99 },
+  pro: { month: 8.99, term: 29.99 },
 };
 
 /** The one most students should get: the black card. */
@@ -83,10 +83,11 @@ export function termSaving(plan: PaidPlan): number {
 /** The saving every paid plan gives at least, so one number is true for both. */
 export const leastSaving = () => Math.min(termSaving('plus'), termSaving('pro'));
 
-export function priceLines(plan: Plan, billing: Billing): { amount: string; per: string; note: string } {
-  if (plan === 'free') return { amount: '$0', per: 'always', note: 'No card needed.' };
-  const n = PRICES[plan][billing];
+/** What a card shows for one way to pay, and the other way (`other`), so neither price is hidden. */
+export function priceLines(plan: Plan, billing: Billing): { amount: string; per: string; note: string; other: string | null } {
+  if (plan === 'free') return { amount: '$0', per: 'always', note: 'No card needed.', other: null };
+  const { month, term } = PRICES[plan];
   return billing === 'month'
-    ? { amount: money(n), per: 'a month', note: 'Renews monthly. Cancel any time.' }
-    : { amount: money(n), per: 'a term', note: `About ${money(n / TERM_MONTHS)} a month. One payment for ${TERM_MONTHS} months, and it doesn’t renew.` };
+    ? { amount: money(month), per: 'a month', note: 'Renews monthly. Cancel any time.', other: `Or ${money(term)} for the full term, and save ${termSaving(plan)}%.` }
+    : { amount: money(term), per: 'for the full term', note: `One payment for ${TERM_MONTHS} months. It doesn’t renew.`, other: `Or ${money(month)} a month.` };
 }
