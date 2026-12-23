@@ -8,7 +8,7 @@ import { Icon } from '@/ui/icons';
 import { Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { useLayout } from '@/ui/useLayout';
-import { COMPARE, PLANS, priceLines, RECOMMENDED, termSaving, type Billing } from './plans';
+import { BADGE, COMPARE, leastSaving, PLANS, priceLines, RECOMMENDED, type Billing } from './plans';
 
 type Props = {
   /** The plan the student is on, when signed in. */
@@ -34,14 +34,14 @@ export function PlanCards({ current, picked, onPick, onFree }: Props) {
     const chosen = id !== 'free' && picked === id;
     return (
       <Rise key={id} delay={80 + i * 80} style={wide ? { flex: main ? 1.12 : 1, minWidth: 0 } : undefined}>
-        <View testID={`plan-${id}`} style={{ backgroundColor: main ? colors.ink : colors.surface, borderRadius: 30, padding: main ? 26 : 22, paddingVertical: main ? 28 : 22, gap: 20 }}>
+        <View testID={`plan-${id}`} style={{ backgroundColor: main ? colors.ink : colors.surface, borderWidth: 2, borderColor: id === 'free' ? colors.surface : colors.ink, borderRadius: 30, padding: main ? 26 : 22, paddingVertical: main ? 28 : 22, gap: 20 }}>
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, gap: 10 }}>
               <Text accessibilityRole="header" style={{ fontFamily: font.bold, fontSize: main ? 30 : 24, lineHeight: main ? 34 : 28, letterSpacing: -1, color: fg }}>{p.name}</Text>
               {current === id ? (
                 <View style={{ borderRadius: 15, minHeight: 30, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: main ? '#262625' : colors.chip }}><Text style={{ fontSize: 13, fontFamily: font.semibold, color: fg }}>Your plan</Text></View>
-              ) : main ? (
-                <View style={{ borderRadius: 15, minHeight: 30, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: colors.inkText }}><Text style={{ fontSize: 13, fontFamily: font.semibold }}>Recommended</Text></View>
+              ) : BADGE[id] ? (
+                <View style={{ borderRadius: 15, minHeight: 30, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: main ? colors.inkText : colors.ink }}><Text style={{ fontSize: 13, fontFamily: font.semibold, color: main ? colors.ink : colors.inkText }}>{BADGE[id]}</Text></View>
               ) : null}
             </View>
             <Text style={{ fontSize: main ? 17 : 15, lineHeight: main ? 23 : 21, fontFamily: font.medium, color: fg }}>{p.job}</Text>
@@ -92,7 +92,7 @@ export function PlanCards({ current, picked, onPick, onFree }: Props) {
   return (
     <View style={{ gap: 16 }}>
       <View style={{ width: '100%', maxWidth: 420, alignSelf: wide ? 'center' : 'stretch' }}>
-        <Segments<Billing> options={[{ value: 'term', label: `By the term, save ${termSaving('plus')}%` }, { value: 'month', label: 'Monthly' }]} value={billing} onChange={setBilling} />
+        <Segments<Billing> options={[{ value: 'term', label: `By the term, save ${leastSaving()}%+` }, { value: 'month', label: 'Monthly' }]} value={billing} onChange={setBilling} />
       </View>
       <View style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'center' } : { gap: 12 }}>{order.map(card)}</View>
     </View>

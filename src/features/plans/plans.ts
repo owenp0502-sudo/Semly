@@ -8,11 +8,14 @@ export const CHECKOUT_OPEN = false;
 export const TERM_MONTHS = 4;
 
 export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
-  plus: { month: 3.99, term: 9.99 },
-  pro: { month: 7.99, term: 19.99 },
+  plus: { month: 4.99, term: 12.99 },
+  pro: { month: 11.99, term: 29.99 },
 };
 
+/** The one most students should get: the black card. */
 export const RECOMMENDED: Plan = 'plus';
+/** Each paid plan is recommended for someone, and the badge says who. */
+export const BADGE: Record<Plan, string | null> = { free: null, plus: 'Recommended', pro: 'Recommended for exams' };
 
 type Line = { title: string; body: string };
 export type PlanInfo = { id: Plan; name: string; job: string; after: string | null; lines: Line[]; bestFor: string };
@@ -76,6 +79,9 @@ export function termSaving(plan: PaidPlan): number {
   const { month, term } = PRICES[plan];
   return Math.floor((1 - term / (month * TERM_MONTHS)) * 100);
 }
+
+/** The saving every paid plan gives at least, so one number is true for both. */
+export const leastSaving = () => Math.min(termSaving('plus'), termSaving('pro'));
 
 export function priceLines(plan: Plan, billing: Billing): { amount: string; per: string; note: string } {
   if (plan === 'free') return { amount: '$0', per: 'always', note: 'No card needed.' };
