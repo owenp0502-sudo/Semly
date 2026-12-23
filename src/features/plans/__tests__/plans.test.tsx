@@ -1,23 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { CompareTable, PlanCards } from '../PlanCards';
-import { COMPARE, PLANS, priceLines, PRICES, TERM_MONTHS, termSaving } from '../plans';
+import { COMPARE, leastSaving, PLANS, priceLines, PRICES, TERM_MONTHS, termSaving } from '../plans';
 
 test('the saving shown is true for both paid plans', () => {
-  expect(termSaving('plus')).toBe(termSaving('pro'));
   for (const p of ['plus', 'pro'] as const) {
     const full = PRICES[p].month * TERM_MONTHS;
     expect(PRICES[p].term).toBeLessThanOrEqual(full * (1 - termSaving(p) / 100));
+    expect(termSaving(p)).toBeGreaterThanOrEqual(leastSaving());
   }
-  expect(priceLines('plus', 'term')).toMatchObject({ amount: '$9.99', per: 'a term' });
+  expect(priceLines('plus', 'term')).toMatchObject({ amount: '$12.99', per: 'a term' });
 });
 
 test('Plus is recommended, never called popular, and switching to monthly changes the price', async () => {
   await render(<PlanCards onPick={() => {}} />);
   expect(screen.getAllByText('Recommended')).toHaveLength(1);
+  expect(screen.getAllByText('Recommended for exams')).toHaveLength(1);
   expect(screen.queryByText(/popular/i)).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Monthly' }));
-  expect(screen.getByText('$3.99')).toBeTruthy();
-  expect(screen.getByText('$7.99')).toBeTruthy();
+  expect(screen.getByText('$4.99')).toBeTruthy();
+  expect(screen.getByText('$11.99')).toBeTruthy();
 });
 
 test('picking and undoing a plan', async () => {
