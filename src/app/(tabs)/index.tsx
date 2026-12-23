@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AskBar } from '@/features/ask/AskBar';
 import { BlankHero } from '@/features/semester/blank';
 import { dueHeadline, fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
@@ -84,6 +85,8 @@ export default function Today() {
       <Rise>
         <NextUpHero item={upcoming[0] ?? null} cls={upcoming[0] ? s.classById(upcoming[0].class_id) : undefined} today={s.today} ruler={s.ruler} currentWeek={s.currentWeek} onDone={markDone} />
       </Rise>
+
+      <AskBar />
 
       <Suggestions items={s.items} suggestions={s.suggestions} onDone={s.refresh} />
 

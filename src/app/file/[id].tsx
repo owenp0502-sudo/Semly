@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -25,7 +25,7 @@ import { Text } from '@/ui/Text';
 type Full = VaultFile & { text: string | null; error: string | null };
 
 export default function FilePage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, page: pageParam } = useLocalSearchParams<{ id: string; page?: string }>();
   const insets = useSafeAreaInsets();
   const [file, setFile] = useState<Full | null>(null);
   const [classes, setClasses] = useState<VaultClass[]>([]);
@@ -95,6 +95,21 @@ export default function FilePage() {
   useEffect(() => {
     if (id) load();
   }, [id]);
+
+  // Arriving from a citation: go straight to that page, or to the original text
+  const jumped = useRef(false);
+  useEffect(() => {
+    const n = Number(pageParam);
+    if (jumped.current || !file || !Number.isInteger(n) || n < 1) return;
+    if (kindOf(file) !== 'images') {
+      jumped.current = true;
+      setTab('original');
+    } else if (urls.length) {
+      jumped.current = true;
+      setTab('original');
+      if (n <= urls.length) setViewer({ urls, page: n });
+    }
+  }, [pageParam, file, urls]);
 
   const mover = useMover({
     classes,

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AskBar } from '@/features/ask/AskBar';
 import { fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
 import { relativeDue } from '@/features/semester/relative';
@@ -102,6 +103,8 @@ export default function ClassPage() {
               ) : null}
             </View>
           </Rise>
+
+          <AskBar classId={cls.id} label={`Ask about ${cls.code ?? cls.name}`} />
 
           {cats.length ? (
             <Card style={{ gap: 12 }}>

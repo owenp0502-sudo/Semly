@@ -65,7 +65,7 @@ test('deadlines become evidence with dates written out, and unsure ones say so',
     { title: 'Final exam', type: 'exam', due_at: '2026-12-14T12:00:00Z', weight: 30, needs_confirmation: false, source_file_id: 'f1' },
     { title: 'Paper', type: 'paper', due_at: null, weight: null, needs_confirmation: true, source_file_id: 'f1' },
   ], 'PLS 2010');
-  expect(a.text).toBe('Final exam (exam) in PLS 2010: due Monday, December 14, 2026, worth 30% of the final grade.');
+  expect(a.text).toBe('Final exam (exam) in PLS 2010: on Monday, December 14, 2026, worth 30% of the final grade.');
   expect(b.text).toContain('gives no exact date');
 });
 
@@ -88,4 +88,12 @@ describe('practice questions', () => {
   ])('dropped when %s', async (_n, bad) => {
     expect(await run(bad)).toEqual([]);
   });
+});
+
+test('a plain restated deadline skips the second read; naming the wrong exam does not', async () => {
+  const e = keyed(deadlineEvidence([{ title: 'Final exam', type: 'exam', due_at: '2027-05-17T12:00:00Z', weight: 30, needs_confirmation: false, source_file_id: 'f1' }], 'PLS 2010'));
+  const q = e[0].text;
+  const no = { ok: [false] };
+  expect((await answerQuestion('q', e, ai(said(claim('The final exam is on Monday, May 17, 2027.', 'E1', q)), no))).status).toBe('answered');
+  expect((await answerQuestion('q', e, ai(said(claim('The midterm exam is on Monday, May 17, 2027.', 'E1', q)), no))).status).toBe('not_in_files');
 });

@@ -121,7 +121,7 @@ export function SortSheet({ title, action, classes, files, value, allowAuto, syl
                 <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   <Text style={{ fontSize: 14, lineHeight: 20 }}>
                     <Text style={{ fontSize: 14, lineHeight: 20, fontFamily: font.semibold }}>This is what your tutor learns from. </Text>
-                    Study guides, and the tutor when it arrives, work from the files in each class. {allowAuto ? 'Where this goes' : 'Moving a file'} can change what they tell you.
+                    Answers, study guides, and the tutor when it arrives, work from the files in each class. {allowAuto ? 'Where this goes' : 'Moving a file'} can change what they tell you.
                   </Text>
                   {syllabusOf ? <Text variant="sub" style={{ fontSize: 13, lineHeight: 19 }}>Deadlines from this syllabus stay in {syllabusOf}.</Text> : null}
                 </View>
