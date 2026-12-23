@@ -8,12 +8,11 @@ test('renders the five tabs with accessible names', async () => {
   }
 });
 
-test('only the active tab is selected and shows its label', async () => {
+test('only the active tab is selected, and every tab keeps its label', async () => {
   await render(<TabBar active="vault" onPress={() => {}} />);
   expect(screen.getByRole('tab', { name: 'Vault' })).toBeSelected();
   expect(screen.getByRole('tab', { name: 'Today' })).not.toBeSelected();
-  expect(screen.getByText('Vault')).toBeTruthy();
-  expect(screen.queryByText('Today')).toBeNull();
+  for (const name of ['Today', 'Semester', 'Vault', 'Study', 'Settings']) expect(screen.getByText(name)).toBeTruthy();
 });
 
 test('pressing a tab reports its route name', async () => {
@@ -21,4 +20,9 @@ test('pressing a tab reports its route name', async () => {
   await render(<TabBar active="index" onPress={onPress} />);
   await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
   expect(onPress).toHaveBeenCalledWith('settings');
+});
+
+test('every tab is the same size, whichever is active', async () => {
+  await render(<TabBar active="study" onPress={() => {}} />);
+  for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveStyle({ flex: 1 });
 });
