@@ -1,46 +1,59 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { colors, font } from '@/theme/tokens';
+import { initialState } from '@/features/onboarding/state';
+import { loadDraft, saveDraft } from '@/features/onboarding/storage';
+import { CompareTable, PlanCards } from '@/features/plans/PlanCards';
+import { CHECKOUT_OPEN } from '@/features/plans/plans';
+import { supabase } from '@/lib/supabase';
+import type { PaidPlan } from '@/lib/types';
+import { colors } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
-import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/icons';
+import { success } from '@/ui/haptics';
 import { Rise } from '@/ui/motion';
+import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
+import { useLayout } from '@/ui/useLayout';
 
-const LINES = [
-  { title: 'A tutor for every class', body: 'Practice questions written from your own slides and notes.' },
-  { title: 'Unlimited questions', body: 'Ask anything about your classes and get answers from your files.' },
-  { title: 'Everything in Free', body: 'The scanner and your semester stay free either way.' },
-];
-
-/** What Pro will be. Nothing is for sale until checkout and the tutor exist. */
-export default function Upgrade() {
+/** The three plans. Until checkout opens, choosing one saves the pick and charges nothing. */
+export default function Plans() {
   const insets = useSafeAreaInsets();
-  const { userId } = useAuth();
+  const { wide } = useLayout();
+  const { userId, profile, refreshProfile } = useAuth();
+  const snack = useSnack();
+  const [local, setLocal] = useState<PaidPlan | null | undefined>(undefined);
+  const picked = local === undefined ? profile?.plan_interest ?? null : local;
+
+  async function pick(p: PaidPlan | null) {
+    if (!userId) {
+      // Not signed up yet: keep the pick with the survey, which is saved when they sign in
+      const d = (await loadDraft()) ?? initialState;
+      await saveDraft({ ...d, answers: { ...d.answers, plan: p ?? undefined } });
+      return router.push('/onboarding');
+    }
+    setLocal(p);
+    const { error } = await supabase.from('profiles').update({ plan_interest: p }).eq('id', userId);
+    if (error) {
+      setLocal(undefined);
+      return snack('That didn’t save. Try again.');
+    }
+    if (p) success();
+    refreshProfile();
+  }
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ flexGrow: 1, paddingTop: 16 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 24, width: '100%', maxWidth: wide ? 1080 : 560, alignSelf: 'center' }}>
       <BackLink fallback={userId ? '/settings' : '/onboarding'} />
       <Rise>
-        <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 24, gap: 24 }}>
-          <View style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 44, lineHeight: 46, letterSpacing: -1.8 }}>Semly Pro</Text>
-            <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>Not open yet. Here’s what it will add.</Text>
-          </View>
-          {LINES.map((l) => (
-            <View key={l.title} style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ marginTop: 2 }}><Icon name="check" size={17} strokeWidth={2.6} color={colors.inkText} /></View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 17, letterSpacing: -0.3 }}>{l.title}</Text>
-                <Text style={{ color: colors.inkMuted, fontSize: 14, lineHeight: 20 }}>{l.body}</Text>
-              </View>
-            </View>
-          ))}
+        <View style={{ gap: 10, paddingHorizontal: 4, alignItems: wide ? 'center' : 'flex-start' }}>
+          <Text variant="display" accessibilityRole="header" style={{ fontSize: wide ? 52 : 36, lineHeight: wide ? 54 : 38, letterSpacing: wide ? -2.2 : -1.4, textAlign: wide ? 'center' : 'left' }}>Pick how much help you want.</Text>
+          {CHECKOUT_OPEN ? null : <Text variant="sub" style={{ fontSize: 15, lineHeight: 21, textAlign: wide ? 'center' : 'left' }}>Plus and Pro aren’t open yet. Choose one to save your pick. You won’t be charged.</Text>}
         </View>
       </Rise>
-      <View style={{ flex: 1 }} />
-      {userId ? null : <Button label="Start free" onPress={() => router.replace({ pathname: '/sign-in', params: { next: '/add' } })} />}
+      <PlanCards current={userId ? profile?.plan ?? 'free' : null} picked={picked} onPick={pick} onFree={userId ? undefined : () => router.replace('/onboarding')} />
+      <CompareTable />
     </ScrollView>
   );
 }

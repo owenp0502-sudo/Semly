@@ -1,6 +1,7 @@
 export type WorkHours = 'none' | 'lt10' | '10to20' | '20plus';
 export type ReminderLead = 'day' | 'few_days' | 'week';
-export type Plan = 'free' | 'pro';
+export type PaidPlan = 'plus' | 'pro';
+export type Plan = 'free' | PaidPlan;
 
 /** Mirrors public.profiles (supabase/migrations/0001_init.sql). */
 export type Profile = {
@@ -18,6 +19,8 @@ export type Profile = {
   onboarded_at: string | null;
   timezone: string | null;
   plan: Plan;
+  /** The paid plan they picked while checkout was closed. */
+  plan_interest?: PaidPlan | null;
   stripe_customer_id: string | null;
   calendar_token: string;
   auto_organize?: boolean;
@@ -29,6 +32,6 @@ export type ProfileUpdate = Partial<
   Pick<
     Profile,
     | 'name' | 'school' | 'year' | 'major' | 'goals' | 'struggles' | 'work_hours'
-    | 'reminder_lead' | 'notify_email' | 'notify_push' | 'onboarded_at' | 'timezone' | 'auto_organize'
+    | 'reminder_lead' | 'notify_email' | 'notify_push' | 'onboarded_at' | 'timezone' | 'auto_organize' | 'plan_interest'
   >
 >;

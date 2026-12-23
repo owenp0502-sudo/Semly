@@ -6,10 +6,10 @@ test('reminder lead defaults to a few days', () => {
   expect(tailor(base).reminderLead).toBe('few_days');
 });
 
-test('exam goal leads with the tutor', () => {
+test('exam goal puts exams first', () => {
   const t = tailor({ ...base, goals: ['exams'] });
   expect(t.todayFocus).toBe('exams');
-  expect(t.offerLeads[0]).toBe('tutor');
+  expect(t.summary).toContain('Study guides built from your own notes and slides'); // only promises what exists
 });
 
 test('deadline goal focuses Today on deadlines', () => {

@@ -6,6 +6,7 @@ import { Linking, Platform, TextInput, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { calendarUrl, googleCalendarUrl, webcalUrl } from '@/features/semester/calendarLink';
 import { collectMyData, deleteAccount, downloadText } from '@/features/settings/account';
+import { PLANS } from '@/features/plans/plans';
 import { homeScreenSteps } from '@/features/settings/homeScreen';
 import { ProfileCard } from '@/features/settings/ProfileCard';
 import { Group, Row, Segments, Toggle } from '@/features/settings/rows';
@@ -102,7 +103,13 @@ export default function Settings() {
           ) : null}
 
           <Group title="Semly">
-            <Row first icon="award" title={profile?.plan === 'pro' ? 'You’re on Pro' : 'You’re on Free'} body={profile?.plan === 'pro' ? undefined : 'See what Pro will add.'} onPress={profile?.plan === 'pro' ? undefined : () => router.push('/upgrade')} />
+            <Row
+              first
+              icon="award"
+              title={`You’re on ${PLANS[profile?.plan ?? 'free'].name}`}
+              body={profile?.plan_interest && profile.plan === 'free' ? `You picked ${PLANS[profile.plan_interest].name}. It isn’t open yet.` : 'See the plans and what each one adds.'}
+              onPress={() => router.push('/upgrade')}
+            />
             {steps ? <Row icon="phone" title="Put Semly on your home screen" body={steps} /> : null}
           </Group>
 

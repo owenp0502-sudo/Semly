@@ -1,4 +1,4 @@
-import type { ReminderLead, WorkHours } from '@/lib/types';
+import type { PaidPlan, ReminderLead, WorkHours } from '@/lib/types';
 import { STEPS } from './steps';
 
 export type Answers = {
@@ -11,6 +11,8 @@ export type Answers = {
   workHours?: WorkHours;
   reminderLead?: ReminderLead;
   wantsPush?: boolean;
+  /** Picked on the plans step; saved with everything else at sign-in. */
+  plan?: PaidPlan;
 };
 
 export type OnboardingState = { index: number; answers: Answers; done: boolean };

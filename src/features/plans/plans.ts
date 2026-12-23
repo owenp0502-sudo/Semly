@@ -1,0 +1,86 @@
+import type { PaidPlan, Plan } from '@/lib/types';
+
+/** Prices, features and what's open, all in one place. */
+export type Billing = 'term' | 'month';
+
+/** Flips when checkout works. Until then choosing a plan only saves the pick. */
+export const CHECKOUT_OPEN = false;
+export const TERM_MONTHS = 4;
+
+export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
+  plus: { month: 3.99, term: 9.99 },
+  pro: { month: 7.99, term: 19.99 },
+};
+
+export const RECOMMENDED: Plan = 'plus';
+
+type Line = { title: string; body: string };
+export type PlanInfo = { id: Plan; name: string; job: string; after: string | null; lines: Line[]; bestFor: string };
+
+export const PLANS: Record<Plan, PlanInfo> = {
+  free: {
+    id: 'free',
+    name: 'Free',
+    job: 'Know what’s due.',
+    after: null,
+    lines: [
+      { title: 'Syllabus scanner', body: 'Every deadline, grade weight and rule, pulled out for you.' },
+      { title: 'Your semester in one place', body: 'See it by week, or in the calendar you already use.' },
+      { title: 'Vault and study guides', body: 'Your files sorted by class, and notes turned into guides.' },
+    ],
+    bestFor: 'Best for getting organized.',
+  },
+  plus: {
+    id: 'plus',
+    name: 'Plus',
+    job: 'Know where your grade stands, and what to do next.',
+    after: 'Everything in Free, and',
+    lines: [
+      { title: 'Grade goals', body: 'Pick the grade you want. See what you need on everything that’s left.' },
+      { title: 'A plan every week', body: 'What to work on first, ranked by how much it counts.' },
+      { title: 'Unlimited questions', body: 'Ask “Can I turn this in late?” and get the answer from your syllabus.' },
+    ],
+    bestFor: 'Best for most students, all term.',
+  },
+  pro: {
+    id: 'pro',
+    name: 'Pro',
+    job: 'Walk into exams ready.',
+    after: 'Everything in Plus, and',
+    lines: [
+      { title: 'A tutor for every class', body: 'Practice questions written from your own slides and notes.' },
+      { title: 'Feedback you can check', body: 'Every answer explained, with the page it came from.' },
+      { title: 'Your weak spots', body: 'See which topics you keep missing before the exam does.' },
+    ],
+    bestFor: 'Best for hard classes and big exams.',
+  },
+};
+
+type Cell = boolean | string;
+/** `soon` marks what isn't built yet. */
+export const COMPARE: { label: string; soon?: boolean; free: Cell; plus: Cell; pro: Cell }[] = [
+  { label: 'Syllabus scanner', free: true, plus: true, pro: true },
+  { label: 'Semester and calendar link', free: true, plus: true, pro: true },
+  { label: 'Vault and study guides', free: true, plus: true, pro: true },
+  { label: 'Deadline reminders', soon: true, free: true, plus: true, pro: true },
+  { label: 'Questions about your classes', soon: true, free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
+  { label: 'Grade goals', soon: true, free: false, plus: true, pro: true },
+  { label: 'Weekly plan', soon: true, free: false, plus: true, pro: true },
+  { label: 'Tutor and practice', soon: true, free: false, plus: false, pro: true },
+];
+
+export const money = (n: number) => `$${n.toFixed(2)}`;
+
+/** How much less a term costs than paying by the month for the same time, rounded down. */
+export function termSaving(plan: PaidPlan): number {
+  const { month, term } = PRICES[plan];
+  return Math.floor((1 - term / (month * TERM_MONTHS)) * 100);
+}
+
+export function priceLines(plan: Plan, billing: Billing): { amount: string; per: string; note: string } {
+  if (plan === 'free') return { amount: '$0', per: 'always', note: 'No card needed.' };
+  const n = PRICES[plan][billing];
+  return billing === 'month'
+    ? { amount: money(n), per: 'a month', note: 'Renews monthly. Cancel any time.' }
+    : { amount: money(n), per: 'a term', note: `About ${money(n / TERM_MONTHS)} a month. One payment for ${TERM_MONTHS} months, and it doesn’t renew.` };
+}
