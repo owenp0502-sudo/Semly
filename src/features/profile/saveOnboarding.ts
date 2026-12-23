@@ -17,6 +17,7 @@ export function toProfileUpdate(a: Answers, t: Tailored, tz: string): ProfileUpd
     notify_push: !!a.wantsPush,
     onboarded_at: new Date().toISOString(),
     timezone: tz,
+    ...(a.plan ? { plan_interest: a.plan } : {}),
   };
 }
 

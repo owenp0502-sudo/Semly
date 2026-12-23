@@ -7,16 +7,17 @@ import { select, success } from '@/ui/haptics';
 import { Icon } from '@/ui/icons';
 import { Pressy, Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
+import { useLayout } from '@/ui/useLayout';
+import { PlanCards } from '@/features/plans/PlanCards';
+import { CHECKOUT_OPEN } from '@/features/plans/plans';
 import { useOnboarding } from './OnboardingProvider';
 import { requestPushIfPossible } from './pushPreference';
 import { SemesterCard } from './SemesterCard';
 import { STEPS, type Option } from './steps';
 
-type Props = { onGetPro: () => void; onStartFree: () => void; onSignIn?: () => void };
+type Props = { onStartFree: () => void; onSignIn?: () => void };
 
 const PUSH_NOTE = 'On iPhone, notifications need Semly on your Home Screen. You can add it later from Settings.';
-const PRO_LINES = { tutor: 'A tutor for every class', chat: 'Unlimited questions about your classes' };
-const FREE_LINES = ['Syllabus scanner', 'Your whole semester, week by week', 'Calendar link', 'Vault and organized notes'];
 
 function Check({ on, round }: { on: boolean; round?: boolean }) {
   return (
@@ -26,18 +27,19 @@ function Check({ on, round }: { on: boolean; round?: boolean }) {
   );
 }
 
-export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
+export function OnboardingFlow({ onStartFree, onSignIn }: Props) {
   const { state, dispatch, tailored, ready } = useOnboarding();
   const [phase, setPhase] = useState<'summary' | 'offer'>('summary');
   const [pushNote, setPushNote] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   if (!ready) return null;
 
   const a = state.answers;
-  const wrap = (children: React.ReactNode) => (
+  const wrap = (children: React.ReactNode, maxWidth = 560) => (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper }}
-      contentContainerStyle={{ flexGrow: 1, paddingTop: 20 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' }}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: 20 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth, alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -72,35 +74,16 @@ export function OnboardingFlow({ onGetPro, onStartFree, onSignIn }: Props) {
   }
 
   if (state.done && phase === 'offer') {
-    const proLines = tailored.offerLeads.map((k) => PRO_LINES[k]);
-    const col = (title: string, lines: string[], dark: boolean, delay: number) => (
-      <Rise delay={delay} style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flex: 1, backgroundColor: dark ? colors.ink : colors.surface, borderRadius: 24, padding: 18, gap: 14 }}>
-          <Text style={{ fontFamily: font.bold, fontSize: 22, letterSpacing: -0.6, color: dark ? colors.inkText : colors.ink }}>{title}</Text>
-          {lines.map((l) => (
-            <View key={l} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-              <View style={{ marginTop: 2 }}><Icon name="check" size={14} strokeWidth={2.6} color={dark ? colors.inkText : colors.ink} /></View>
-              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontFamily: font.medium, color: dark ? colors.inkText : colors.ink }}>{l}</Text>
-            </View>
-          ))}
-        </View>
-      </Rise>
-    );
     return wrap(
       <>
-        <View style={{ height: 24 }} />
-        <Rise>
-          <Text variant="display" accessibilityRole="header">Start free. Add a tutor when you need one.</Text>
+        <Rise style={{ gap: 10, paddingTop: 16 }}>
+          <Text variant="display" accessibilityRole="header" style={{ textAlign: wide ? 'center' : 'left' }}>Start free. Add more when you want it.</Text>
+          {CHECKOUT_OPEN ? null : <Text variant="sub" style={{ fontSize: 15, lineHeight: 21, textAlign: wide ? 'center' : 'left' }}>Plus and Pro aren’t open yet. Choose one to save your pick. You won’t be charged.</Text>}
         </Rise>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch' }}>
-          {col('Free', FREE_LINES, false, 120)}
-          {col('Pro', [...proLines, 'Everything in Free'], true, 240)}
-        </View>
-        <Text variant="sub" style={{ paddingHorizontal: 4 }}>The scanner and your semester stay free, always.</Text>
-        <View style={{ flex: 1 }} />
-        <Button label="Get Pro" onPress={onGetPro} />
-        <Button label="Start free" variant="secondary" onPress={onStartFree} />
+        <Button label={a.plan ? 'Continue' : 'Start free'} variant="secondary" onPress={onStartFree} style={{ alignSelf: wide ? 'center' : 'stretch' }} />
+        <PlanCards picked={a.plan ?? null} onPick={(p) => dispatch({ type: 'answer', field: 'plan', value: p ?? undefined })} onFree={onStartFree} />
       </>,
+      wide ? 1080 : 560,
     );
   }
 

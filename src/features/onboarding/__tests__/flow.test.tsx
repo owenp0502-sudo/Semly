@@ -7,7 +7,7 @@ import { tailor } from '../tailor';
 
 const ui = (props: Partial<React.ComponentProps<typeof OnboardingFlow>> = {}) => (
   <OnboardingProvider>
-    <OnboardingFlow onGetPro={jest.fn()} onStartFree={jest.fn()} {...props} />
+    <OnboardingFlow onStartFree={jest.fn()} {...props} />
   </OnboardingProvider>
 );
 
@@ -44,8 +44,8 @@ test('finishing shows the tailored summary, then the offer with both choices', a
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   for (const line of tailor(answers as never).summary) expect(await screen.findByText(line)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByRole('button', { name: 'Get Pro' })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Start free' }));
+  expect(await screen.findByRole('button', { name: 'Choose Plus' })).toBeTruthy();
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Start free' })[0]);
   expect(onStartFree).toHaveBeenCalled();
 });
 
@@ -76,13 +76,14 @@ test('goals show up on the card as you pick them', async () => {
   expect(screen.getByText('Better exams')).toBeTruthy();
 });
 
-test('the offer compares Free and Pro and never shows a placeholder price', async () => {
+test('the last step shows three plans and keeps the one you pick', async () => {
   await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ index: 6, answers: { name: 'Ana', goals: [], struggles: [] }, done: false }));
   await render(ui());
   await screen.findByText('When should we remind you?');
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
-  expect(await screen.findByText('Free')).toBeTruthy();
-  expect(screen.getByText('Pro')).toBeTruthy();
-  expect(screen.queryByText(/\[PRICE\]/)).toBeNull();
+  for (const name of ['Free', 'Plus', 'Pro']) expect(await screen.findByRole('header', { name })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Choose Plus' }));
+  expect(screen.getByText(/Plus is your pick. It isn’t open yet, so nothing was charged./)).toBeTruthy();
+  expect(JSON.parse((await AsyncStorage.getItem(DRAFT_KEY))!).answers.plan).toBe('plus');
 });

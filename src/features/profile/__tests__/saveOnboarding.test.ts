@@ -51,3 +51,9 @@ test('nothing to save without a draft', async () => {
   await expect(saveOnboarding('user-1')).resolves.toBe('nothing_to_save');
   expect(mockUpdate).not.toHaveBeenCalled();
 });
+
+test('a plan picked in the survey is saved; no pick sends nothing', () => {
+  const t = tailor(draft.answers);
+  expect(toProfileUpdate({ ...draft.answers, plan: 'plus' }, t, 'UTC').plan_interest).toBe('plus');
+  expect(toProfileUpdate(draft.answers, t, 'UTC')).not.toHaveProperty('plan_interest');
+});
