@@ -21,7 +21,13 @@ function lcs(a: string[], b: string[]): number {
   return dp[b.length];
 }
 
-/** Case, spacing and punctuation-insensitive match; tolerates a few missing words (80% in order within a tight window). */
+const NOT = new Set('no not never none nor neither cannot cant dont doesnt didnt isnt arent wasnt werent wont shouldnt couldnt wouldnt mustnt hasnt havent hadnt'.split(' '));
+const LIMIT = new Set('only unless except without'.split(' '));
+const isNum = (w: string) => /^\d/.test(w);
+/** "No. 10" is a number, not a negative. */
+const has = (words: string[], set: Set<string>) => words.some((w, i) => set.has(w) && !(w === 'no' && isNum(words[i + 1] ?? '')));
+
+/** Case, spacing and punctuation-insensitive match; tolerates a few missing words (80% in order within a tight window), never a missing "not" or a changed number. */
 export function fuzzyContains(haystack: string, quote: string): boolean {
   const q = tokens(quote);
   if (!q.length || !longEnough(q)) return false;
@@ -35,21 +41,33 @@ export function fuzzyContains(haystack: string, quote: string): boolean {
   const starts = new Set([q[0], q[1]]);
   for (let i = 0; i < h.length; i++) {
     if (!starts.has(h[i])) continue;
-    if (lcs(q, h.slice(i, i + win)) >= need) return true;
+    const near = h.slice(i, i + win);
+    if (lcs(q, near) < need) continue;
+    // Close isn't good enough for numbers, or for words that flip the meaning
+    if (q.some((w) => isNum(w) && !near.includes(w))) continue;
+    if ([NOT, LIMIT].some((set) => has(h.slice(i, i + q.length), set) !== has(q, set))) continue;
+    return true;
   }
   return false;
 }
 
 const STOP = new Set('the and for are but not you all any can had her was one our out has his how its may new now see two who did get let put say she too use that this with from they will what when which their there them then than been have were your into also more some such only over very each most other these those about would could should after before while where because between through during under above below being does just like make many much here upon onto via etc'.split(' '));
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ed|es|s|e)$/, '') : w);
-const isNum = (w: string) => /^\d/.test(w);
 const content = (s: string) => tokens(s).filter((w) => isNum(w) || (w.length >= 3 && !STOP.has(w)));
 
+/** "Not", "only" and "unless" change what a sentence means, so the claim and its quote must agree on having them. */
+function sameMeaningWords(claim: string, quote: string): boolean {
+  const c = tokens(claim);
+  const q = tokens(quote);
+  return has(c, NOT) === has(q, NOT) && has(c, LIMIT) === has(q, LIMIT);
+}
+
 /**
- * A claim may only restate its quote: every number in it must be in the quote, and at least
+ * A claim may only restate its quote: it keeps every "not" and "only", every number in it must be in the quote, and at least
  * three quarters of its content words must appear there (abbreviations like "pres" count for "president").
  */
 export function supports(claim: string, quote: string): boolean {
+  if (!sameMeaningWords(claim, quote)) return false;
   const c = content(claim);
   if (!c.length) return true;
   const q = tokens(quote);

@@ -100,7 +100,7 @@ Block is one of:
 
 Evidence rules (every piece is checked by a program; anything that fails is deleted):
 - Every piece needs a ref. "quote" is copied word for word from that source page, at least 3 words (or the whole line if shorter), the full line or sentence the piece comes from.
-- The piece's own words must restate its quote: use the quote's words, numbers and names. Never add a fact, number, name, example or explanation that is not in the quote. Expanding an abbreviation is fine; adding meaning is not.
+- The piece's own words must restate its quote: use the quote's words, numbers and names. Never add a fact, number, name, example or explanation that is not in the quote. Expanding an abbreviation is fine; adding meaning is not. Keep every "not", "never", "only", "unless" and "except" from the quote.
 - Never use general knowledge. If a source does not say it, leave it out.
 - Source A decides the topic. Use B and C only for points, examples, terms or figures about what A covers.
 
