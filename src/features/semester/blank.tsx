@@ -24,20 +24,3 @@ export function BlankHero({ title, body, action, onAction, ruler }: { title: str
     </View>
   );
 }
-
-/** Two empty class cards. */
-export function GhostClasses() {
-  return (
-    <Decor style={{ flexDirection: 'row', gap: 10 }}>
-      {[0, 1].map((i) => (
-        <GhostBox key={i} style={{ flex: 1, maxWidth: 240, minHeight: 110, padding: 18, justifyContent: 'space-between', opacity: i ? 0.6 : 1 }}>
-          <GhostLine width="60%" height={14} />
-          <View style={{ gap: 8 }}>
-            <GhostLine width="85%" />
-            <GhostLine width="50%" />
-          </View>
-        </GhostBox>
-      ))}
-    </Decor>
-  );
-}

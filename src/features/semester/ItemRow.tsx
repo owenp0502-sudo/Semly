@@ -7,10 +7,10 @@ import { Text } from '@/ui/Text';
 import { fmtDay } from './format';
 import { dueOn, type ClassRow, type ItemRow as Item } from './useSemester';
 
-type Props = { item: Item; cls?: ClassRow; first?: boolean; /** false on the class's own page */ link?: boolean; onDone?: (item: Item, done: boolean) => void };
+type Props = { item: Item; cls?: ClassRow; first?: boolean; /** false on the class's own page */ link?: boolean; onDone?: (item: Item, done: boolean) => void; /** Opens the editor instead of the class */ onOpen?: (item: Item) => void; /** Leaves the date out where the page already says it */ hideDate?: boolean };
 
 /** One deadline: a check to mark it done, the date, title and class, and its weight (black at 10% or more). */
-export function ItemRow({ item, cls, first, link = true, onDone }: Props) {
+export function ItemRow({ item, cls, first, link = true, onDone, onOpen, hideDate }: Props) {
   const d = dueOn(item);
   const done = item.status === 'done';
   const big = (item.weight ?? 0) >= 10 && !done;
@@ -18,7 +18,7 @@ export function ItemRow({ item, cls, first, link = true, onDone }: Props) {
   const label = `${item.title}, ${cls?.code ?? cls?.name ?? ''}, ${d ? fmtDay(d) : 'date to confirm'}`;
   const body = (
     <>
-      <View style={{ width: 40, alignItems: 'center', opacity: done ? 0.45 : 1 }}>
+      {hideDate ? null : <View style={{ width: 40, alignItems: 'center', opacity: done ? 0.45 : 1 }}>
         {d ? (
           <>
             <Text style={{ fontSize: 11, color: colors.ash }}>{dow}</Text>
@@ -28,7 +28,7 @@ export function ItemRow({ item, cls, first, link = true, onDone }: Props) {
         ) : (
           <Text style={{ fontSize: 11, color: colors.ash, textAlign: 'center' }}>{item.week ? `Week ${item.week}` : 'No date'}</Text>
         )}
-      </View>
+      </View>}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ fontSize: 15, lineHeight: 20, fontFamily: big ? font.bold : font.semibold, color: done ? colors.ash : colors.ink, textDecorationLine: done ? 'line-through' : 'none' }} numberOfLines={2}>{item.title}</Text>
         {link ? <Text variant="sub">{cls?.code ?? cls?.name ?? ''}</Text> : null}
@@ -40,7 +40,7 @@ export function ItemRow({ item, cls, first, link = true, onDone }: Props) {
       ) : null}
     </>
   );
-  const row = { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingRight: 18, paddingLeft: onDone ? 0 : 18 } as const;
+  const row = { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingRight: 18, minHeight: 60, paddingLeft: onDone ? 0 : 18 } as const;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: '#ECECEA' }}>
       {onDone ? (
@@ -60,8 +60,8 @@ export function ItemRow({ item, cls, first, link = true, onDone }: Props) {
           </View>
         </Pressable>
       ) : null}
-      {link ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => cls && router.push(`/class/${cls.id}`)} style={row}>{body}</Pressable>
+      {link || onOpen ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => (onOpen ? onOpen(item) : cls && router.push(`/class/${cls.id}`))} style={row}>{body}</Pressable>
       ) : (
         <View style={row}>{body}</View>
       )}

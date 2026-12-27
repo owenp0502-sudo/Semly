@@ -5,7 +5,7 @@ import { cors, json } from '../_shared/cors.ts';
 import { docxToText } from '../_shared/docx.ts';
 import { extractDocument, type ExtractInput, type Part } from '../_shared/gemini.ts';
 import { matchClass, matchDateChanges, MAX_TEXT, normalizeMaterial, placeFile, type Stored } from '../_shared/material.ts';
-import { normalizeExtraction } from '../_shared/syllabus.ts';
+import { mergeKept, normalizeExtraction } from '../_shared/syllabus.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -138,9 +138,16 @@ Deno.serve(async (req) => {
 
   if (extraction.categories.length)
     await db.from('grade_categories').insert(extraction.categories.map((g) => ({ user_id: userId, class_id: cls.id, name: g.name, weight: Math.min(100, g.weight) })));
-  if (extraction.items.length)
+  // Deadlines the student added or edited have no source file, so they are still here. They win; a different date becomes a suggestion.
+  const { data: kept } = await db.from('items').select('id, title, due_at').eq('class_id', cls.id);
+  const { fresh, differ } = mergeKept(extraction.items, kept ?? []);
+  if (differ.length) {
+    await db.from('suggestions').delete().in('item_id', differ.map((x) => x.itemId)).eq('status', 'pending');
+    await db.from('suggestions').insert(differ.map((x) => ({ user_id: userId, item_id: x.itemId, field: 'due_at', old_value: x.old, new_value: x.to, source_file_id: fileId })));
+  }
+  if (fresh.length)
     await db.from('items').insert(
-      extraction.items.map((i) => ({
+      fresh.map((i) => ({
         user_id: userId, class_id: cls.id, title: i.title, type: i.type, week: i.week, weight: i.weight,
         due_at: i.dueOn ? `${i.dueOn}T12:00:00Z` : null, needs_confirmation: i.needsConfirmation, source_file_id: fileId,
         status: done.has(i.title.trim().toLowerCase()) ? 'done' : 'open', // a re-scan keeps what was checked off

@@ -18,7 +18,7 @@ export function ConfirmItem({ item, cls, onSaved, first }: { item: ItemRow; cls?
   async function save() {
     setSaving(true);
     setError(null);
-    const { error } = await supabase.from('items').update({ due_at: `${value.trim()}T12:00:00Z`, needs_confirmation: false }).eq('id', item.id);
+    const { error } = await supabase.from('items').update({ due_at: `${value.trim()}T12:00:00Z`, needs_confirmation: false, source_file_id: null }).eq('id', item.id);
     setSaving(false);
     if (error) setError('That didn’t save. Check your connection and try again.');
     else onSaved();

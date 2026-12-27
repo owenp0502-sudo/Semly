@@ -11,7 +11,7 @@ import { hold, HOME, layoutGraph, MAX_ZOOM, zoomAt, type View2D } from './graph'
 import { whereLabel, type VaultClass, type VaultFile } from './model';
 import { BlankGraph, graphInput, VaultGraph } from './VaultGraph';
 
-type Props = { classes: VaultClass[]; files: VaultFile[]; match?: Set<string> | null; onOpen: (f: VaultFile) => void; onMove: (f: VaultFile) => void };
+type Props = { classes: VaultClass[]; files: VaultFile[]; match?: Set<string> | null; onOpen: (f: VaultFile) => void; onEdit: (f: VaultFile) => void };
 type Size = { w: number; h: number };
 
 function RoundButton({ icon, label, onPress, disabled }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
@@ -24,7 +24,7 @@ function RoundButton({ icon, label, onPress, disabled }: { icon: IconName; label
 }
 
 /** Full screen: drag to move, pinch, scroll or use the buttons to zoom, tap a dot to see what it is. */
-function FullGraph({ classes, files, match, onOpen, onMove, onClose }: Props & { onClose: () => void }) {
+function FullGraph({ classes, files, match, onOpen, onEdit, onClose }: Props & { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState<View2D>(HOME);
@@ -105,7 +105,7 @@ function FullGraph({ classes, files, match, onOpen, onMove, onClose }: Props & {
                   <Text numberOfLines={2} style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 16, lineHeight: 21 }}>{picked.title}</Text>
                   <Text numberOfLines={1} style={{ color: colors.inkMuted, fontSize: 13 }}>{where}</Text>
                 </View>
-                <RoundButton icon="move" label={`Move ${picked.title}`} onPress={() => { onClose(); onMove(picked); }} />
+                <RoundButton icon="more" label={`Edit ${picked.title}`} onPress={() => { onClose(); onEdit(picked); }} />
                 <Button label="Open" variant="inverse" onPress={() => { onClose(); onOpen(picked); }} style={{ minHeight: 44 }} />
               </View>
             </Rise>

@@ -12,9 +12,10 @@ import { Text } from './Text';
 export const TAB_BAR = { height: 66, gap: 14 } as const;
 const PAD = 6;
 
-/** Five equal buttons that never move. Only the white highlight does. */
-export function TabBar({ active, onPress }: { active: TabName; onPress: (name: TabName) => void }) {
-  const index = TABS.findIndex((t) => t.name === active);
+/** Equal buttons that never move. Only the white highlight does. */
+export function TabBar({ active, onPress }: { active: TabName | null; onPress: (name: TabName) => void }) {
+  const found = TABS.findIndex((t) => t.name === active);
+  const index = Math.max(0, found);
   const at = useRef(new Animated.Value(index)).current;
   const reduced = useReducedMotion();
   const inset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -38,7 +39,7 @@ export function TabBar({ active, onPress }: { active: TabName; onPress: (name: T
         }}
       >
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left, width: `${share}%`, borderRadius: 22, backgroundColor: colors.surface }} />
+          {found < 0 ? null : <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left, width: `${share}%`, borderRadius: 22, backgroundColor: colors.surface }} />}
           {TABS.map((t) => {
             const on = t.name === active;
             return (
