@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AI_NAME } from '@/features/ask/ai';
 import { AnswerView } from '@/features/ask/AnswerView';
-import { askSemly, clearTurns, loadTurns, type Turn } from '@/features/ask/askActions';
+import { askSem, clearTurns, loadTurns, type Turn } from '@/features/ask/askActions';
+import { SemMark } from '@/features/ask/SemMark';
 import { useVault } from '@/features/vault/useVault';
 import { colors, font } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
@@ -17,6 +18,13 @@ import { Text } from '@/ui/Text';
 import { MAX_QUESTION } from '../../supabase/functions/_shared/ask';
 
 const STARTERS = ['What’s due next?', 'What happens if I turn something in late?', 'How is my grade worked out?'];
+
+const SemLabel = () => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+    <SemMark size={26} />
+    <Text style={{ fontSize: 14, fontFamily: font.semibold }}>{AI_NAME}</Text>
+  </View>
+);
 
 /** Questions about the student's classes, answered only from their own files. */
 export default function Ask() {
@@ -49,7 +57,7 @@ export default function Ask() {
     if (!again) setText('');
     setWaiting(true);
     toEnd();
-    const result = await askSemly(question, turn.classId, earlier);
+    const result = await askSem(question, turn.classId, earlier);
     setTurns((all) => (all ?? []).map((t) => (t.id === turn.id ? { ...t, result } : t)));
     setWaiting(false);
     toEnd();
@@ -81,9 +89,10 @@ export default function Ask() {
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ ...column, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, gap: 34, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         {turns && !turns.length ? (
           <Rise style={{ gap: 26, paddingTop: 20 }}>
+            <SemMark size={56} />
             <View style={{ gap: 10 }}>
-              <Text variant="display" accessibilityRole="header" style={{ fontSize: 38, lineHeight: 40, letterSpacing: -1.5 }}>Ask about your classes.</Text>
-              <Text variant="sub" style={{ fontSize: 16, lineHeight: 23, maxWidth: 480 }}>Answers come only from the files you’ve added, and each one shows where it came from. If it isn’t in there, {AI_NAME} says so.</Text>
+              <Text variant="display" accessibilityRole="header" style={{ fontSize: 38, lineHeight: 40, letterSpacing: -1.5 }}>Ask {AI_NAME} about your classes.</Text>
+              <Text variant="sub" style={{ fontSize: 16, lineHeight: 23, maxWidth: 480 }}>{AI_NAME} answers only from the files you’ve added, and shows where each part came from. If it isn’t in there, {AI_NAME} says so.</Text>
             </View>
             {v.loading ? null : anyReady ? (
               <View style={{ gap: 8, alignItems: 'flex-start' }}>
@@ -108,9 +117,12 @@ export default function Ask() {
               {nameOf(t.classId) ? <Text variant="sub" style={{ fontSize: 12 }}>{nameOf(t.classId)}</Text> : null}
             </View>
             {t.result ? (
-              <Rise distance={8}><AnswerView result={t.result} onRetry={waiting ? undefined : () => ask(t.question, t)} /></Rise>
+              <Rise distance={8} style={{ gap: 12 }}><SemLabel /><AnswerView result={t.result} onRetry={waiting ? undefined : () => ask(t.question, t)} /></Rise>
             ) : (
-              <Text accessibilityLiveRegion="polite" variant="sub" style={{ fontSize: 15 }}>Reading your files and checking the answer…</Text>
+              <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <SemMark size={26} busy />
+                <Text variant="sub" style={{ flex: 1, fontSize: 15 }}>{AI_NAME} is reading your files and checking the answer…</Text>
+              </View>
             )}
           </View>
         ))}
@@ -132,7 +144,7 @@ export default function Ask() {
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: colors.surface, borderRadius: 30, paddingLeft: 20, paddingRight: 8, paddingVertical: 8 }}>
           <TextInput
-            accessibilityLabel="Your question" value={text} onChangeText={setText} maxLength={MAX_QUESTION} multiline placeholder={classId && nameOf(classId) ? `Ask about ${nameOf(classId)}` : 'Ask about your classes'} placeholderTextColor={colors.ash}
+            accessibilityLabel="Your question" value={text} onChangeText={setText} maxLength={MAX_QUESTION} multiline placeholder={classId && nameOf(classId) ? `Ask ${AI_NAME} about ${nameOf(classId)}` : `Ask ${AI_NAME} about your classes`} placeholderTextColor={colors.ash}
             onKeyPress={(e) => {
               const k = e.nativeEvent as unknown as { key: string; shiftKey?: boolean; isComposing?: boolean };
               if (Platform.OS === 'web' && k.key === 'Enter' && !k.shiftKey && !k.isComposing) { e.preventDefault(); ask(text); }

@@ -8,7 +8,7 @@ const base = { title: 'Move “Lab 2”', action: 'Move', classes, files: [] as 
 test('picks a class and folder, and says the tutor learns from it', async () => {
   const onSave = jest.fn();
   await render(<SortSheet {...base} value={{ class_id: 'c1', folder: 'notes' }} onSave={onSave} />);
-  expect(screen.getByText(/what your tutor learns from/)).toBeTruthy();
+  expect(screen.getByText(/what Sem, your tutor, learns from/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'STA 1200' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Assignments' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Move: STA 1200, Assignments' }));
