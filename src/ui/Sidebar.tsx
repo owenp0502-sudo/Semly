@@ -1,13 +1,14 @@
 import { Pressable, View } from 'react-native';
 import { colors, font } from '@/theme/tokens';
+import { AppMenu } from './AppMenu';
 import { Icon } from './icons';
 import { TABS, type TabName } from './tabs';
 import { Text } from './Text';
 
-export function Sidebar({ active, onPress, onAdd }: { active: TabName; onPress: (name: TabName) => void; onAdd: () => void }) {
+export function Sidebar({ active, onPress, onAdd }: { active: TabName | null; onPress: (name: TabName) => void; onAdd: () => void }) {
   return (
     <View style={{ width: 248, paddingVertical: 28, paddingHorizontal: 20, gap: 28 }}>
-      <Text style={{ fontFamily: font.bold, fontSize: 24, letterSpacing: -1, paddingHorizontal: 14 }}>Semly</Text>
+      <View style={{ paddingHorizontal: 4 }}><AppMenu /></View>
       <View accessibilityRole="tablist" style={{ gap: 4 }}>
         {TABS.map((t) => {
           const on = t.name === active;

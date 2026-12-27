@@ -20,7 +20,7 @@ test('Update moves the item and closes the suggestion', async () => {
   const onDone = jest.fn();
   await render(<Suggestions items={items} suggestions={suggestions} onDone={onDone} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Update' }));
-  expect(mockUpdate).toHaveBeenCalledWith('items', { due_at: '2027-04-02T12:00:00Z', needs_confirmation: false }, 'i1');
+  expect(mockUpdate).toHaveBeenCalledWith('items', { due_at: '2027-04-02T12:00:00Z', needs_confirmation: false, source_file_id: null }, 'i1');
   expect(mockUpdate).toHaveBeenCalledWith('suggestions', { status: 'accepted' }, 's1');
   expect(onDone).toHaveBeenCalled();
 });

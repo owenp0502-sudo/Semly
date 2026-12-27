@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings' | 'trend' | 'target' | 'award' | 'leaf' | 'book' | 'flag' | 'briefcase' | 'bulb' | 'bell' | 'school' | 'spark' | 'user' | 'download' | 'phone' | 'signout' | 'expand' | 'minus' | 'move' | 'up';
+export type IconName = 'today' | 'semester' | 'vault' | 'ask' | 'tutor' | 'plus' | 'close' | 'back' | 'check' | 'camera' | 'file' | 'text' | 'calendar' | 'chevron' | 'search' | 'trash' | 'settings' | 'trend' | 'target' | 'award' | 'leaf' | 'book' | 'flag' | 'briefcase' | 'bulb' | 'bell' | 'school' | 'spark' | 'user' | 'download' | 'phone' | 'signout' | 'expand' | 'minus' | 'move' | 'up' | 'home' | 'more' | 'edit';
 
 const paths: Record<IconName, React.ReactNode> = {
   today: <><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></>,
@@ -37,6 +37,9 @@ const paths: Record<IconName, React.ReactNode> = {
   expand: <Path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6" />,
   move: <Path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4.2l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18ZM9 13.5h6M12.8 11.2l2.3 2.3-2.3 2.3" />,
   up: <Path d="M12 19V5.5M6 11.5l6-6 6 6" />,
+  home: <Path d="M4 11 12 4.5 20 11v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM9.5 20v-5.5h5V20" />,
+  more: <><Circle cx="5.5" cy="12" r="0.9" /><Circle cx="12" cy="12" r="0.9" /><Circle cx="18.5" cy="12" r="0.9" /></>,
+  edit: <Path d="M4.5 19.5h4L19 9l-4-4L4.5 15.5zM12.5 7.5l4 4" />,
   minus: <Path d="M5 12h14" />,
   trash: <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
 };

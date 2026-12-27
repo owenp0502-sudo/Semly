@@ -13,25 +13,27 @@ const files = [
   f({ id: 'b', title: 'Problem set 6', class_id: 'c1', folder: 'assignments' }),
 ];
 
+const edits = { onEdit: () => {}, onEditClass: () => {}, onEditFolder: () => {} };
+
 test('Unsorted offers the suggested class in one tap', async () => {
   const onAccept = jest.fn();
-  await render(<VaultList classes={classes} files={files} query="" onAccept={onAccept} onOpen={() => {}} onMove={() => {}} />);
+  await render(<VaultList classes={classes} files={files} query="" onAccept={onAccept} onOpen={() => {}} onMove={() => {}} {...edits} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Is this PLS 2010?' }));
   expect(onAccept).toHaveBeenCalledWith(files[0], 'c1');
 });
 
 test('search keeps only matching files', async () => {
-  await render(<VaultList classes={classes} files={files} query="federal" onAccept={() => {}} onOpen={() => {}} onMove={() => {}} />);
+  await render(<VaultList classes={classes} files={files} query="federal" onAccept={() => {}} onOpen={() => {}} onMove={() => {}} {...edits} />);
   expect(screen.getByText('Federalism notes')).toBeTruthy();
   expect(screen.queryByText('Problem set 6')).toBeNull();
   expect(screen.queryByText('Lecture 7 photo')).toBeNull();
 });
 
-test('any file can be moved, and folders the student made are listed', async () => {
-  const onMove = jest.fn();
+test('any file can be edited, and folders the student made are listed', async () => {
+  const onEdit = jest.fn();
   const lab = f({ id: 'l', title: 'Lab 2', class_id: 'c1', folder: 'Lab reports' });
-  await render(<VaultList classes={classes} files={[...files, lab]} query="" onAccept={() => {}} onOpen={() => {}} onMove={onMove} />);
+  await render(<VaultList classes={classes} files={[...files, lab]} query="" onAccept={() => {}} onOpen={() => {}} onMove={() => {}} {...edits} onEdit={onEdit} />);
   expect(screen.getByText('Lab reports (1)')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Move Lab 2' }));
-  expect(onMove).toHaveBeenCalledWith(lab);
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Lab 2' }));
+  expect(onEdit).toHaveBeenCalledWith(lab);
 });

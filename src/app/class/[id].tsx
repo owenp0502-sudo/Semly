@@ -7,6 +7,8 @@ import { AskBar } from '@/features/ask/AskBar';
 import { fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
 import { relativeDue } from '@/features/semester/relative';
+import { useItemEditor } from '@/features/semester/useItemEditor';
+import { useVaultEditor } from '@/features/vault/useVaultEditor';
 import { useMarkDone } from '@/features/semester/useMarkDone';
 import { dueOn, type ClassRow, type ItemRow as Item } from '@/features/semester/useSemester';
 import { todayIso } from '@/features/semester/weeks';
@@ -17,7 +19,6 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Rise } from '@/ui/motion';
 import { PageSkeleton } from '@/ui/Skeleton';
-import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
 
 type Category = { id: string; name: string; weight: number };
@@ -35,9 +36,9 @@ export default function ClassPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!id) return;
-    Promise.all([
+    await Promise.all([
       supabase.from('classes').select('id, code, name, grade_target, meeting_info, professor, term_id').eq('id', id).maybeSingle(),
       supabase.from('grade_categories').select('id, name, weight').eq('class_id', id).order('weight', { ascending: false }),
       supabase.from('policies').select('id, kind, text').eq('class_id', id),
@@ -50,9 +51,8 @@ export default function ClassPage() {
       setLoading(false);
     });
   }, [id]);
+  useEffect(() => { load(); }, [load]);
 
-  const snack = useSnack();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const setDone = useCallback(async (itemId: string, done: boolean) => {
     const put = (status: Item['status']) => setItems((all) => all.map((x) => (x.id === itemId ? { ...x, status } : x)));
     put(done ? 'done' : 'open');
@@ -62,11 +62,8 @@ export default function ClassPage() {
   }, []);
   const markDone = useMarkDone(setDone);
 
-  async function remove() {
-    const { error } = await supabase.from('classes').delete().eq('id', id);
-    if (error) return snack('The class wasn’t deleted. Try again.');
-    router.replace('/semester');
-  }
+  const editor = useItemEditor({ items, classes: cls ? [cls] : [], classById: () => cls ?? undefined, onDone: markDone, refresh: load });
+  const vault = useVaultEditor({ classes: cls ? [cls] : [], files: [], onChanged: load, onClassDeleted: () => router.replace('/semester') });
 
   const prof = cls?.professor;
   const today = todayIso();
@@ -147,24 +144,21 @@ export default function ClassPage() {
           ) : null}
 
           <View style={{ gap: 10 }}>
-            <Text variant="title" style={{ paddingHorizontal: 4 }}>Every deadline</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+              <View style={{ gap: 2 }}>
+                <Text variant="title">Every deadline</Text>
+                {items.length ? <Text variant="sub">Tap one to change it</Text> : null}
+              </View>
+              <Button label="Add" variant="secondary" onPress={editor.add} style={{ minHeight: 40, paddingHorizontal: 18 }} />
+            </View>
             <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
+              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} onOpen={editor.edit} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
             </Card>
           </View>
 
-          {confirmDelete ? (
-            <Card style={{ gap: 12 }}>
-              <Text variant="title">Delete {cls.code ?? cls.name}?</Text>
-              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Its deadlines, grading and rules are removed for good. Files stay in your vault under Unsorted.</Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label="Keep it" variant="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
-                <Button label="Delete class" onPress={remove} style={{ flex: 1 }} />
-              </View>
-            </Card>
-          ) : (
-            <Button label="Delete class" variant="ghost" onPress={() => setConfirmDelete(true)} />
-          )}
+          <Button label="Edit or delete this class" variant="ghost" onPress={() => vault.editClass(cls)} />
+          {editor.sheet}
+          {vault.sheet}
         </>
       )}
     </ScrollView>

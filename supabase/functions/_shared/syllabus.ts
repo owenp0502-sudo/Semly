@@ -115,3 +115,23 @@ export function normalizeExtraction(raw: unknown): Extraction {
 function structuredCloneSafe(e: Extraction): Extraction {
   return JSON.parse(JSON.stringify(e));
 }
+
+type Kept = { id: string; title: string; due_at: string | null };
+/** A re-scan meets deadlines the student added or edited: theirs stay, a different date is only suggested, the rest are new. */
+export function mergeKept<T extends { title: string; dueOn: string | null }>(found: T[], kept: Kept[]): { fresh: T[]; differ: { itemId: string; old: string | null; to: string }[] } {
+  const name = (s: string) => s.trim().toLowerCase();
+  const day = (k: Kept) => k.due_at?.slice(0, 10) ?? null;
+  const left = [...kept];
+  const take = (test: (k: Kept) => boolean) => { const i = left.findIndex(test); return i < 0 ? null : left.splice(i, 1)[0]; };
+  // Same name and date first, so five "Quiz" rows pair up with the right days
+  const rest = found.filter((f) => !take((k) => name(k.title) === name(f.title) && day(k) === f.dueOn));
+  const repeats = (t: string) => found.filter((f) => name(f.title) === name(t)).length > 1;
+  const fresh: T[] = [];
+  const differ: { itemId: string; old: string | null; to: string }[] = [];
+  for (const f of rest) {
+    const k = take((x) => name(x.title) === name(f.title));
+    if (!k) fresh.push(f);
+    else if (f.dueOn && !repeats(f.title)) differ.push({ itemId: k.id, old: day(k), to: f.dueOn });
+  }
+  return { fresh, differ };
+}

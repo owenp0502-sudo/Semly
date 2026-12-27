@@ -12,10 +12,3 @@ export function fmtDay(iso: string): string {
 export function countWord(n: number): string {
   return n <= 10 ? WORDS[n] : String(n);
 }
-
-/** Headline for the Today screen. */
-export function dueHeadline(n: number): string {
-  if (n === 0) return 'Nothing due this week.';
-  if (n === 1) return 'One thing due this week.';
-  return `${countWord(n)} things due this week.`;
-}

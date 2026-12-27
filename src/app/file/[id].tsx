@@ -261,7 +261,7 @@ export default function FilePage() {
               <Text variant="sub">The file and its pages are removed for good.</Text>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Button label="Cancel" variant="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
-                <Button label="Delete for good" onPress={async () => { await deleteFile(file); back(); }} style={{ flex: 1 }} />
+                <Button label="Delete for good" onPress={async () => { if ((await deleteFile(file)) === 'failed') return setNotice('The file wasn’t deleted. Try again.'); back(); }} style={{ flex: 1 }} />
               </View>
             </Card>
           ) : (

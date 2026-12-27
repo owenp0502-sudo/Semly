@@ -15,7 +15,7 @@ export function Suggestions({ items, suggestions, onDone }: { items: ItemRow[]; 
   if (!shown.length) return null;
 
   async function accept(s: Suggestion) {
-    await supabase.from('items').update({ due_at: `${s.new_value}T12:00:00Z`, needs_confirmation: false }).eq('id', s.item_id);
+    await supabase.from('items').update({ due_at: `${s.new_value}T12:00:00Z`, needs_confirmation: false, source_file_id: null }).eq('id', s.item_id);
     await supabase.from('suggestions').update({ status: 'accepted' }).eq('id', s.id);
     onDone();
   }

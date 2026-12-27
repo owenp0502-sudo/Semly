@@ -13,11 +13,22 @@ type Props = {
   onAccept: (file: VaultFile, classId: string) => void;
   onOpen: (file: VaultFile) => void;
   onMove: (file: VaultFile) => void;
+  onEdit: (file: VaultFile) => void;
+  onEditClass: (c: VaultClass) => void;
+  onEditFolder: (c: VaultClass, folder: string) => void;
 };
+
+function More({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 52, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="more" size={20} strokeWidth={2.4} color={colors.ash} />
+    </Pressable>
+  );
+}
 
 const iconFor = (f: VaultFile): IconName => (f.mime?.startsWith('image/') ? 'camera' : f.mime === 'text/plain' ? 'text' : 'file');
 
-function FileRow({ f, onOpen, onMove }: { f: VaultFile; onOpen: (f: VaultFile) => void; onMove: (f: VaultFile) => void }) {
+function FileRow({ f, onOpen, onEdit }: { f: VaultFile; onOpen: (f: VaultFile) => void; onEdit: (f: VaultFile) => void }) {
   const note = f.status === 'processing' ? 'Reading…' : f.status === 'failed' ? 'Didn’t finish. Open it to try again.' : f.topics.slice(0, 3).join(', ');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -33,14 +44,12 @@ function FileRow({ f, onOpen, onMove }: { f: VaultFile; onOpen: (f: VaultFile) =
           {note ? <Text variant="sub" numberOfLines={1}>{note}</Text> : null}
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Move ${f.title}`} onPress={() => onMove(f)} style={{ width: 52, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="move" size={19} color={colors.ash} />
-      </Pressable>
+      <More label={`Edit ${f.title}`} onPress={() => onEdit(f)} />
     </View>
   );
 }
 
-export function VaultList({ classes, files, query, onAccept, onOpen, onMove }: Props) {
+export function VaultList({ classes, files, query, onAccept, onOpen, onMove, onEdit, onEditClass, onEditFolder }: Props) {
   const shown = filterFiles(files, classes, query);
   const searching = query.trim().length > 0;
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -55,13 +64,16 @@ export function VaultList({ classes, files, query, onAccept, onOpen, onMove }: P
     <View style={{ gap: 14 }}>
       {unsorted.length ? (
         <View style={{ gap: 10 }}>
-          <Text variant="label" style={{ paddingHorizontal: 4 }}>Unsorted</Text>
+          <View style={{ gap: 3, paddingHorizontal: 4 }}>
+            <Text variant="title">Needs a place</Text>
+            <Text variant="sub" style={{ fontSize: 14, lineHeight: 19 }}>{classes.length ? 'Semly wasn’t sure where these go. Pick a class and folder, or leave them here.' : 'These get a place once you have a class. Add a syllabus to make one.'}</Text>
+          </View>
           <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
             {unsorted.map((f, k) => {
               const s = f.suggested_class_id ? byId.get(f.suggested_class_id) : undefined;
               return (
                 <View key={f.id} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#ECECEA' }}>
-                  <FileRow f={f} onOpen={onOpen} onMove={onMove} />
+                  <FileRow f={f} onOpen={onOpen} onEdit={onEdit} />
                   {classes.length ? (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 14 }}>
                       {s ? <Pressable
@@ -95,12 +107,13 @@ export function VaultList({ classes, files, query, onAccept, onOpen, onMove }: P
         const expanded = searching || open[c.id] || classes.length <= 2;
         return (
           <Card key={c.id} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${label(c)}, ${mine.length} files`}
               accessibilityState={{ expanded }}
               onPress={() => setOpen((o) => ({ ...o, [c.id]: !expanded }))}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}
+              style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, paddingRight: 0 }}
             >
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="vault" size={17} color={colors.inkText} />
@@ -111,16 +124,21 @@ export function VaultList({ classes, files, query, onAccept, onOpen, onMove }: P
               </View>
               <Text variant="sub" numberOfLines={1}>{mine.length} {mine.length === 1 ? 'file' : 'files'}</Text>
             </Pressable>
+            <More label={`Edit ${label(c)}`} onPress={() => onEditClass(c)} />
+            </View>
             {expanded
               ? [...FOLDERS.map((x) => x.key as string), ...ownFolders(mine), 'unsorted'].map((key) => {
                   const inFolder = mine.filter((f) => f.folder === key);
                   if (!inFolder.length) return null;
                   return (
                     <View key={key} style={{ borderTopWidth: 1, borderTopColor: '#ECECEA' }}>
-                      <Text variant="sub" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, fontFamily: font.semibold }}>
-                        {folderLabel(key)} ({inFolder.length})
-                      </Text>
-                      {inFolder.map((f) => <FileRow key={f.id} f={f} onOpen={onOpen} onMove={onMove} />)}
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <Text variant="sub" style={{ flex: 1, paddingLeft: 16, paddingTop: 12, paddingBottom: 2, fontFamily: font.semibold }}>
+                          {folderLabel(key)} ({inFolder.length})
+                        </Text>
+                        {ownFolders([{ folder: key }]).length ? <More label={`Rename folder ${key}`} onPress={() => onEditFolder(c, key)} /> : null}
+                      </View>
+                      {inFolder.map((f) => <FileRow key={f.id} f={f} onOpen={onOpen} onEdit={onEdit} />)}
                     </View>
                   );
                 })
