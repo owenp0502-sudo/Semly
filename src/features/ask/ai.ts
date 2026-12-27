@@ -1,2 +1,2 @@
-/** What the AI is called, everywhere it shows. One place, so naming it is one edit. */
-export const AI_NAME = 'Semly';
+/** What the AI is called, everywhere it shows. One place, so renaming it is one edit. The app itself is Semly. */
+export const AI_NAME = 'Sem';

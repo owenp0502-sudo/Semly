@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AnswerView } from '../AnswerView';
-import { toTurns } from '../askActions';
+import { askSem, isHello, toTurns } from '../askActions';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -35,4 +35,12 @@ test('saved messages become pairs again; a broken one is skipped', () => {
     { id: '3', class_id: null, role: 'assistant', content: '', sources: a },
   ]);
   expect(turns).toEqual([{ id: '2', question: 'B?', classId: null, result: a }]);
+});
+
+test('saying hi gets an introduction without using a question; real questions still go through', async () => {
+  for (const q of ['hi', 'Hey Sem!', 'who are you?', 'What’s your name?', 'thanks']) expect(isHello(q)).toBe(true);
+  for (const q of ['hi when is my final', 'who are you guys reading in week 3', 'what are you allowed to bring']) expect(isHello(q)).toBe(false);
+  const r = await askSem('Hi Sem', null, []);
+  await render(<AnswerView result={r} />);
+  expect(screen.getByText('I’m Sem.')).toBeTruthy();
 });

@@ -1,3 +1,4 @@
+import { AI_NAME } from '@/features/ask/ai';
 import type { PaidPlan, Plan } from '@/lib/types';
 
 /** Prices, features and what's open, all in one place. */
@@ -41,7 +42,7 @@ export const PLANS: Record<Plan, PlanInfo> = {
     lines: [
       { title: 'Grade goals', body: 'Pick the grade you want. See what you need on everything that’s left.' },
       { title: 'A plan every week', body: 'What to work on first, ranked by how much it counts.' },
-      { title: 'Unlimited questions', body: 'Ask “Can I turn this in late?” and get the answer from your syllabus.' },
+      { title: `Unlimited questions for ${AI_NAME}`, body: 'Ask “Can I turn this in late?” and get the answer from your syllabus.' },
     ],
     bestFor: 'Best for most students, all term.',
   },
@@ -51,7 +52,7 @@ export const PLANS: Record<Plan, PlanInfo> = {
     job: 'Walk into exams ready.',
     after: 'Everything in Plus, and',
     lines: [
-      { title: 'A tutor for every class', body: 'Practice questions written from your own slides and notes.' },
+      { title: `${AI_NAME} as your tutor`, body: 'Practice for every class, written from your own slides and notes.' },
       { title: 'Feedback you can check', body: 'Every answer explained, with the page it came from.' },
       { title: 'Your weak spots', body: 'See which topics you keep missing before the exam does.' },
     ],
@@ -66,10 +67,10 @@ export const COMPARE: { label: string; soon?: boolean; free: Cell; plus: Cell; p
   { label: 'Semester and calendar link', free: true, plus: true, pro: true },
   { label: 'Vault and study guides', free: true, plus: true, pro: true },
   { label: 'Deadline reminders', soon: true, free: true, plus: true, pro: true },
-  { label: 'Questions about your classes', free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
+  { label: `Questions for ${AI_NAME}`, free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
   { label: 'Grade goals', soon: true, free: false, plus: true, pro: true },
   { label: 'Weekly plan', soon: true, free: false, plus: true, pro: true },
-  { label: 'Tutor and practice', soon: true, free: false, plus: false, pro: true },
+  { label: `${AI_NAME} as your tutor`, soon: true, free: false, plus: false, pro: true },
 ];
 
 export const money = (n: number) => `$${n.toFixed(2)}`;

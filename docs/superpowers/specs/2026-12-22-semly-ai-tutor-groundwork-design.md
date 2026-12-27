@@ -41,3 +41,6 @@ Evidence is only what the student uploaded. AI-written study guides are never ev
 - **First real check** (`supabase/checks/ai-check.ts`, an invented class): 14 of 14 right, 8 answerable and 6 not, nothing made up. Syllabus scan 6 of 6 items right. 4 of 5 practice questions kept.
 - **Not yet checked:** real syllabi, photos, long PDFs, several classes at once.
 - Free-tier content can be used by Google, so: the founder's own files only until billing is on.
+
+## The AI is called Sem (founder, 2026-12-27)
+Sem is the AI students talk to (questions now, tutoring next). Semly is the app, and the scanner and sorting stay "Semly". The name lives in `src/features/ask/ai.ts`; the mark is one week of the semester ruler (`SemMark.tsx`). Greetings get a fixed reply and don't use a question.

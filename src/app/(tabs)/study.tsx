@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { AI_NAME } from '@/features/ask/ai';
 import { AskBar } from '@/features/ask/AskBar';
 import { BlankHero } from '@/features/semester/blank';
 import { fmtDay } from '@/features/semester/format';
@@ -132,7 +133,7 @@ export default function Study() {
 
       <View style={{ borderWidth: 1.5, borderColor: colors.line, borderRadius: 24, padding: 20, gap: 6 }}>
         <Text variant="title" style={{ fontSize: 16 }}>Coming next</Text>
-        <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>A tutor that writes practice questions from your own slides and notes, and shows you what to go back over.</Text>
+        <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>{AI_NAME} as your tutor: practice questions from your own slides and notes, and what to go back over.</Text>
       </View>
     </Screen>
   );

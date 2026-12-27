@@ -8,6 +8,7 @@ import { Icon } from '@/ui/icons';
 import { Rise } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { useLayout } from '@/ui/useLayout';
+import { AI_NAME } from '@/features/ask/ai';
 import { classLabel, FOLDERS, MAX_FOLDER, ownFolders, toFolder, whereLabel, type VaultClass, type VaultFile } from './model';
 
 /** Where something is stored. `auto` hands the whole decision to Semly (only before an upload). */
@@ -120,8 +121,8 @@ export function SortSheet({ title, action, classes, files, value, allowAuto, syl
                 <Icon name="book" size={18} />
                 <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   <Text style={{ fontSize: 14, lineHeight: 20 }}>
-                    <Text style={{ fontSize: 14, lineHeight: 20, fontFamily: font.semibold }}>This is what your tutor learns from. </Text>
-                    Answers, study guides, and the tutor when it arrives, work from the files in each class. {allowAuto ? 'Where this goes' : 'Moving a file'} can change what they tell you.
+                    <Text style={{ fontSize: 14, lineHeight: 20, fontFamily: font.semibold }}>This is what {AI_NAME}, your tutor, learns from. </Text>
+                    {AI_NAME}’s answers, your study guides, and tutoring when it arrives, use the files in each class. {allowAuto ? 'Where this goes' : 'Moving a file'} can change what they tell you.
                   </Text>
                   {syllabusOf ? <Text variant="sub" style={{ fontSize: 13, lineHeight: 19 }}>Deadlines from this syllabus stay in {syllabusOf}.</Text> : null}
                 </View>
