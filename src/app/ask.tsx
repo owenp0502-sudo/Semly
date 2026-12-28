@@ -20,6 +20,7 @@ import { Icon } from '@/ui/icons';
 import { Rise } from '@/ui/motion';
 import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
+import { useLayout } from '@/ui/useLayout';
 import { MAX_QUESTION } from '../../supabase/functions/_shared/ask';
 
 const STARTERS = ['What should I work on next?', 'Quiz me', 'What happens if I turn something in late?', 'What can you do?'];
@@ -36,6 +37,7 @@ export default function Ask() {
   const params = useLocalSearchParams<{ class?: string }>();
   const insets = useSafeAreaInsets();
   const snack = useSnack();
+  const { wide } = useLayout();
   const v = useVault();
   const sem = useSemester();
   const [classId, setClassId] = useState<string | null>(params.class ?? null);
@@ -107,12 +109,12 @@ export default function Ask() {
   const nameOf = (id: string | null) => { const c = v.classes.find((x) => x.id === id); return c ? c.code ?? c.name : null; };
   const anyReady = v.files.some((f) => f.status === 'ready') || v.classes.length > 0;
   const canSend = text.trim().length >= 2 && !waiting;
-  const column = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;
+  const column = { width: '100%', maxWidth: 760, alignSelf: 'center' } as const;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={{ ...column, paddingTop: 16 + insets.top, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <BackLink fallback="/" />
+        {wide ? <View style={{ height: 44 }} /> : <BackLink fallback="/" />}
         {turns?.length && !waiting ? <Button label={sure ? 'Clear everything?' : 'Clear'} variant="ghost" onPress={clear} style={{ minHeight: 44, paddingHorizontal: 12 }} /> : null}
       </View>
 
@@ -125,7 +127,7 @@ export default function Ask() {
               <Text variant="sub" style={{ fontSize: 16, lineHeight: 23, maxWidth: 480 }}>{AI_NAME} plans your week, quizzes you, and answers from what you’ve uploaded, with the page each part came from. If it isn’t in there, {AI_NAME} says so.</Text>
             </View>
             {v.loading ? null : anyReady ? (
-              <View style={{ gap: 8, alignItems: 'flex-start' }}>
+              <View style={{ gap: 8, alignItems: 'flex-start', flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap' }}>
                 {STARTERS.map((q) => (
                   <Pressable key={q} accessibilityRole="button" accessibilityLabel={q} onPress={() => ask(q)} style={{ minHeight: 48, borderRadius: 24, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: colors.surface }}>
                     <Text style={{ fontSize: 15, fontFamily: font.semibold }}>{q}</Text>

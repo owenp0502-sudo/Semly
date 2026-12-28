@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { RouteGate } from '@/features/routing/RouteGate';
 import { colors } from '@/theme/tokens';
+import { Shell } from '@/ui/Shell';
 import { SnackProvider } from '@/ui/Snack';
 
 export default function RootLayout() {
@@ -28,10 +29,12 @@ export default function RootLayout() {
       <AuthProvider>
       <RouteGate>
       <SnackProvider>
+      <Shell>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
       </Stack>
+      </Shell>
       </SnackProvider>
       </RouteGate>
       </AuthProvider>

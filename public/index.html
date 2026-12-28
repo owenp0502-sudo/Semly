@@ -20,6 +20,13 @@
       #root { display: flex; height: 100%; flex: 1; }
       input:focus, textarea:focus { outline: none; }
       input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visible, [role="checkbox"]:focus-visible, [role="radio"]:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+      @media (hover: hover) and (pointer: fine) {
+        [role="button"], [role="radio"], [role="checkbox"] { transition: filter .16s ease, opacity .16s ease; }
+        [role="button"]:not([aria-disabled="true"]):hover, [role="radio"]:not([aria-disabled="true"]):hover, [role="checkbox"]:not([aria-disabled="true"]):hover { filter: contrast(.87); }
+        [role="button"]:hover [role="button"]:hover { filter: none; }
+        * { scrollbar-width: thin; scrollbar-color: #CBCBC8 transparent; }
+      }
+      @media (prefers-reduced-motion: reduce) { [role="button"], [role="radio"], [role="checkbox"] { transition: none; } }
     </style>
   </head>
   <body>

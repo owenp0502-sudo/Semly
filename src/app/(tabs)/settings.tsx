@@ -15,10 +15,10 @@ import type { ProfileUpdate, ReminderLead } from '@/lib/types';
 import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Rise } from '@/ui/motion';
+import { Columns } from '@/ui/Columns';
 import { Screen } from '@/ui/Screen';
 import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
-import { useLayout } from '@/ui/useLayout';
 
 const LEADS: { value: ReminderLead; label: string }[] = [
   { value: 'day', label: 'Day before' },
@@ -27,7 +27,6 @@ const LEADS: { value: ReminderLead; label: string }[] = [
 ];
 
 export default function Settings() {
-  const { wide } = useLayout();
   const { profile, session, userId, refreshProfile } = useAuth();
   const snack = useSnack();
   const [auto, setAuto] = useState(!!profile?.auto_organize);
@@ -75,12 +74,11 @@ export default function Settings() {
 
   return (
     <Screen title="Settings">
-      <View style={{ gap: 26, width: '100%', maxWidth: wide ? 640 : undefined }}>
+      <Columns ratio={1} gap={26} left={<>
         <Rise>
           <ProfileCard profile={profile} email={session?.user.email ?? null} onSave={save} />
         </Rise>
 
-        <Rise delay={80} style={{ gap: 26 }}>
           <Group title="Study">
             <Row
               first
@@ -102,6 +100,7 @@ export default function Settings() {
             </Group>
           ) : null}
 
+        </>} right={<>
           <Group title="Semly">
             <Row
               first
@@ -139,8 +138,7 @@ export default function Settings() {
           </Group>
 
           <Text variant="sub" style={{ paddingHorizontal: 4 }}>Semly {Constants.expoConfig?.version ?? ''}</Text>
-        </Rise>
-      </View>
+        </>} />
     </Screen>
   );
 }

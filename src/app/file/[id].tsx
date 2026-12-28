@@ -11,7 +11,7 @@ import { deleteOrganized, organizeFile, organizeMessage } from '@/features/notes
 import { PageViewer } from '@/features/notes/PageViewer';
 import { deleteFile, renameFile } from '@/features/vault/fileActions';
 import { isStudyNote, toOutline, type Organized, type StudyNote } from '../../../supabase/functions/_shared/organize';
-import { classLabel, whereLabel, type VaultClass, type VaultFile } from '@/features/vault/model';
+import { classLabel, isStuck, whereLabel, type VaultClass, type VaultFile } from '@/features/vault/model';
 import { useMover } from '@/features/vault/useMover';
 import { supabase } from '@/lib/supabase';
 import { colors, font } from '@/theme/tokens';
@@ -171,7 +171,7 @@ export default function FilePage() {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: 792, alignSelf: 'center' }}>
       <BackLink label="Vault" fallback="/vault" />
 
       {loading ? <PageSkeleton /> : !file ? (
@@ -194,7 +194,7 @@ export default function FilePage() {
             </View>
             <View style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.chip }}><Text style={{ fontSize: 14, fontFamily: font.semibold }}>Change</Text></View>
           </Pressable>
-          {file.status === 'failed' ? (
+          {isStuck(file) ? (
             <Card style={{ gap: 12 }}>
               <Text variant="title">{file.error?.startsWith('unreadable') || file.error?.startsWith('upload') ? 'Semly couldn’t read this file' : 'The scan didn’t finish'}</Text>
               <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>{file.error?.startsWith('unreadable') || file.error?.startsWith('upload') ? 'A clearer photo or a PDF usually works.' : 'The AI was busy or unavailable. Your file is saved, so you can just try again.'}</Text>

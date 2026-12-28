@@ -19,6 +19,8 @@ import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Rise } from '@/ui/motion';
+import { Columns } from '@/ui/Columns';
+import { useLayout } from '@/ui/useLayout';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 
@@ -31,6 +33,7 @@ const POLICY_LABEL: Record<string, string> = { late: 'Late work', drops: 'Droppe
 export default function ClassPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { wide, columns } = useLayout();
   const [cls, setCls] = useState<ClassRow | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -74,40 +77,27 @@ export default function ClassPage() {
   const next = items.find((i) => i.status === 'open' && dueOn(i) && dueOn(i)! >= today);
   const doneCount = items.filter((i) => i.status === 'done').length;
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 16, gap: 20, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-      <BackLink fallback="/semester" />
-
-      {loading ? <PageSkeleton /> : !cls ? (
-        <Card><Text variant="title">This class isn’t here anymore</Text></Card>
-      ) : (
-        <>
-          <Rise>
-            <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 22 }}>
-              <View style={{ gap: 8 }}>
-                <Text accessibilityRole="header" style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 32, lineHeight: 35, letterSpacing: -1.2 }}>{cls.name}</Text>
-                <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>{[cls.code, cls.meeting_info].filter(Boolean).join(', ')}</Text>
-              </View>
-              {next ? (
-                <View style={{ gap: 3 }}>
-                  <Text style={{ color: colors.inkMuted, fontSize: 13 }}>Next up</Text>
-                  <Text style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 }}>{next.title}</Text>
-                  <Text style={{ color: colors.inkMuted, fontSize: 14 }}>{relativeDue(dueOn(next)!, today)}, {fmtDay(dueOn(next)!)}</Text>
-                </View>
-              ) : null}
-              {items.length ? (
-                <View style={{ gap: 8 }}>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: '#3A3A39', overflow: 'hidden' }}>
-                    <View style={{ height: 6, borderRadius: 3, width: `${(doneCount / items.length) * 100}%`, backgroundColor: colors.inkText }} />
-                  </View>
-                  <Text numeric style={{ color: colors.inkMuted, fontSize: 13 }}>{doneCount} of {items.length} done</Text>
-                </View>
-              ) : null}
-            </View>
-          </Rise>
-
+  // The same parts on every screen; a phone shows them in one line, a computer side by side
+  const ask = cls ? (<>
           <AskBar classId={cls.id} label={`Ask ${AI_NAME} about ${cls.code ?? cls.name}`} />
 
+    </>) : null;
+  const deadlines = cls ? (<>
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+              <View style={{ gap: 2 }}>
+                <Text variant="title">Every deadline</Text>
+                {items.length ? <Text variant="sub">Tap one to change it</Text> : null}
+              </View>
+              <Button label="Add" variant="secondary" onPress={() => editor.add()} style={{ minHeight: 40, paddingHorizontal: 18 }} />
+            </View>
+            <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} onOpen={editor.edit} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
+            </Card>
+          </View>
+
+    </>) : null;
+  const about = cls ? (<>
           {files.some((f) => f.status === 'ready' && f.doc_type !== 'syllabus') ? <Button label="Quiz me on this class" onPress={() => router.push(`/practice?class=${cls.id}`)} /> : null}
 
           <Coverage files={files} name={cls.code ?? cls.name} />
@@ -151,20 +141,44 @@ export default function ClassPage() {
             </Card>
           ) : null}
 
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-              <View style={{ gap: 2 }}>
-                <Text variant="title">Every deadline</Text>
-                {items.length ? <Text variant="sub">Tap one to change it</Text> : null}
-              </View>
-              <Button label="Add" variant="secondary" onPress={() => editor.add()} style={{ minHeight: 40, paddingHorizontal: 18 }} />
-            </View>
-            <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-              {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} onOpen={editor.edit} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}
-            </Card>
-          </View>
-
+    </>) : null;
+  const change = cls ? (<>
           <Button label="Edit or delete this class" variant="ghost" onPress={() => vault.editClass(cls)} />
+    </>) : null;
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: wide ? 36 : 16, gap: 20, width: '100%', maxWidth: columns ? 1360 : 760, alignSelf: 'center' }}>
+      <BackLink fallback="/semester" />
+
+      {loading ? <PageSkeleton /> : !cls ? (
+        <Card><Text variant="title">This class isn’t here anymore</Text></Card>
+      ) : (
+        <>
+          <Rise>
+            <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 22 }}>
+              <View style={{ gap: 8 }}>
+                <Text accessibilityRole="header" style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 32, lineHeight: 35, letterSpacing: -1.2 }}>{cls.name}</Text>
+                <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>{[cls.code, cls.meeting_info].filter(Boolean).join(', ')}</Text>
+              </View>
+              {next ? (
+                <View style={{ gap: 3 }}>
+                  <Text style={{ color: colors.inkMuted, fontSize: 13 }}>Next up</Text>
+                  <Text style={{ color: colors.inkText, fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 }}>{next.title}</Text>
+                  <Text style={{ color: colors.inkMuted, fontSize: 14 }}>{relativeDue(dueOn(next)!, today)}, {fmtDay(dueOn(next)!)}</Text>
+                </View>
+              ) : null}
+              {items.length ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: '#3A3A39', overflow: 'hidden' }}>
+                    <View style={{ height: 6, borderRadius: 3, width: `${(doneCount / items.length) * 100}%`, backgroundColor: colors.inkText }} />
+                  </View>
+                  <Text numeric style={{ color: colors.inkMuted, fontSize: 13 }}>{doneCount} of {items.length} done</Text>
+                </View>
+              ) : null}
+            </View>
+          </Rise>
+
+          {columns ? <Columns left={<>{ask}{deadlines}</>} right={<>{about}{change}</>} /> : <>{ask}{about}{deadlines}{change}</>}
           {editor.sheet}
           {vault.sheet}
         </>

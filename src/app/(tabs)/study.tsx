@@ -8,7 +8,7 @@ import { BlankHero } from '@/features/semester/blank';
 import { fmtDay } from '@/features/semester/format';
 import { relativeDue } from '@/features/semester/relative';
 import { dueOn, useSemester } from '@/features/semester/useSemester';
-import { BlankGuide } from '@/features/study/BlankGuide';
+import { BlankGuide, BlankQuestion } from '@/features/study/BlankGuide';
 import { nextExam, readyToOrganize } from '@/features/study/pick';
 import { loadWeak, type Weak } from '@/features/practice/practice';
 import { useVault } from '@/features/vault/useVault';
@@ -18,10 +18,12 @@ import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon, type IconName } from '@/ui/icons';
+import { Columns } from '@/ui/Columns';
 import { Pressy, Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
+import { useLayout } from '@/ui/useLayout';
 import { UploadButton } from '@/ui/TopAction';
 
 type Guide = { file_id: string; title: string; created_at: string };
@@ -41,6 +43,7 @@ function Line({ icon, title, sub, first, onPress }: { icon: IconName; title: str
 }
 
 export default function Study() {
+  const { columns } = useLayout();
   const s = useSemester();
   const v = useVault();
   const cached = readCache<Guide[]>('guides');
@@ -70,61 +73,8 @@ export default function Study() {
   const fileOf = new Map(v.files.map((f) => [f.id, f]));
   const examFiles = exam ? v.files.filter((f) => f.class_id === exam.class_id && f.status === 'ready' && f.doc_type !== 'syllabus').length : 0;
 
-  return (
-    <Screen title="Study" right={s.classes.length ? <UploadButton /> : undefined}>
-      {exam ? (
-        <Rise>
-          <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 18 }}>
-            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.inkText, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
-              <Text style={{ fontFamily: font.bold, fontSize: 13 }}>{relativeDue(dueOn(exam)!, s.today)}</Text>
-            </View>
-            <View style={{ gap: 6 }}>
-              <Text style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 30, lineHeight: 33, letterSpacing: -1 }}>{exam.title}</Text>
-              <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>
-                {[examClass?.code ?? examClass?.name, fmtDay(dueOn(exam)!), exam.weight ? `${exam.weight}% of the grade` : null].filter(Boolean).join(', ')}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Text style={{ flex: 1, color: colors.inkMuted, fontSize: 14, lineHeight: 19 }}>
-                {examFiles ? `${examFiles} ${examFiles === 1 ? 'file' : 'files'} from this class to study from.` : 'Upload this class’s slides and notes so Sem can quiz you.'}
-              </Text>
-              <Button label={examFiles ? 'Quiz me' : 'Upload'} variant="inverse" onPress={() => router.push(examFiles ? `/practice?class=${exam.class_id}` : '/add')} style={{ minHeight: 42, paddingHorizontal: 18 }} />
-            </View>
-          </View>
-        </Rise>
-      ) : !s.classes.length ? (
-        <Rise>
-          <BlankHero title="Study from your own files" body="Upload slides, notes or old quizzes. Semly turns them into study guides, and Sem quizzes you before the exam." action="Upload something" onAction={() => router.push('/add')} />
-        </Rise>
-      ) : null}
-
-      {s.classes.length ? (
-        <Rise delay={50}>
-          <Pressy scaleTo={0.985} accessibilityRole="button" accessibilityLabel="Practice with Sem" onPress={() => router.push('/practice')} style={{ backgroundColor: colors.surface, borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <SemMark size={48} />
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={{ fontSize: 18, lineHeight: 23, fontFamily: font.bold, letterSpacing: -0.5 }}>Practice with {AI_NAME}</Text>
-              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Pick a class and a topic. Every question comes from your own files.</Text>
-            </View>
-            <Icon name="chevron" size={16} color={colors.ash} />
-          </Pressy>
-        </Rise>
-      ) : null}
-
-      {weak.length ? (
-        <Rise delay={70} style={{ gap: 10 }}>
-          <View style={{ gap: 3, paddingHorizontal: 4 }}>
-            <Text variant="title">Go back over</Text>
-            <Text variant="sub" style={{ fontSize: 14 }}>You missed these last time.</Text>
-          </View>
-          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-            {weak.map((w, k) => <Line key={`${w.classId}${w.topic}`} first={k === 0} icon="target" title={w.topic} sub={code(w.classId)} onPress={() => router.push(`/practice?class=${w.classId}&topic=${encodeURIComponent(w.topic)}`)} />)}
-          </Card>
-        </Rise>
-      ) : null}
-
-      <AskBar />
-
+  const shelves = (
+    <>
       {guides.length ? (
         <Rise delay={80} style={{ gap: 10 }}>
           <Text variant="title" style={{ paddingHorizontal: 4 }}>Study guides</Text>
@@ -160,6 +110,81 @@ export default function Study() {
           {ready.length ? null : <Button label="Upload notes or slides" onPress={() => router.push('/add')} />}
         </Rise>
       ) : null}
+    </>
+  );
+
+  return (
+    <Screen title="Study" right={s.classes.length ? <UploadButton /> : undefined}>
+      <Columns
+        left={<>
+      {exam ? (
+        <Rise>
+          <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 18 }}>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.inkText, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Text style={{ fontFamily: font.bold, fontSize: 13 }}>{relativeDue(dueOn(exam)!, s.today)}</Text>
+            </View>
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: colors.inkText, fontFamily: font.bold, fontSize: 30, lineHeight: 33, letterSpacing: -1 }}>{exam.title}</Text>
+              <Text style={{ color: colors.inkMuted, fontSize: 15, lineHeight: 21 }}>
+                {[examClass?.code ?? examClass?.name, fmtDay(dueOn(exam)!), exam.weight ? `${exam.weight}% of the grade` : null].filter(Boolean).join(', ')}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text style={{ flex: 1, color: colors.inkMuted, fontSize: 14, lineHeight: 19 }}>
+                {examFiles ? `${examFiles} ${examFiles === 1 ? 'file' : 'files'} from this class to study from.` : 'Upload this class’s slides and notes so Sem can quiz you.'}
+              </Text>
+              <Button label={examFiles ? 'Quiz me' : 'Upload'} variant="inverse" onPress={() => router.push(examFiles ? `/practice?class=${exam.class_id}` : '/add')} style={{ minHeight: 42, paddingHorizontal: 18 }} />
+            </View>
+          </View>
+        </Rise>
+      ) : !s.classes.length ? (
+        <Rise>
+          <BlankHero title="Study from your own files" body="Upload slides, notes or old quizzes. Semly turns them into study guides, and Sem quizzes you before the exam." action="Upload something" onAction={() => router.push('/add')} />
+        </Rise>
+      ) : null}
+
+        {columns ? shelves : null}
+        </>}
+        right={<>
+      {s.classes.length ? (
+        <Rise delay={50}>
+          <Pressy scaleTo={0.985} accessibilityRole="button" accessibilityLabel="Practice with Sem" onPress={() => router.push('/practice')} style={{ backgroundColor: colors.surface, borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <SemMark size={48} />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={{ fontSize: 18, lineHeight: 23, fontFamily: font.bold, letterSpacing: -0.5 }}>Practice with {AI_NAME}</Text>
+              <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Pick a class and a topic. Every question comes from your own files.</Text>
+            </View>
+            <Icon name="chevron" size={16} color={colors.ash} />
+          </Pressy>
+        </Rise>
+      ) : null}
+
+      {weak.length ? (
+        <Rise delay={70} style={{ gap: 10 }}>
+          <View style={{ gap: 3, paddingHorizontal: 4 }}>
+            <Text variant="title">Go back over</Text>
+            <Text variant="sub" style={{ fontSize: 14 }}>You missed these last time.</Text>
+          </View>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {weak.map((w, k) => <Line key={`${w.classId}${w.topic}`} first={k === 0} icon="target" title={w.topic} sub={code(w.classId)} onPress={() => router.push(`/practice?class=${w.classId}&topic=${encodeURIComponent(w.topic)}`)} />)}
+          </Card>
+        </Rise>
+      ) : null}
+
+      <AskBar />
+
+          {s.classes.length ? null : (
+            <Rise delay={100} style={{ gap: 12 }}>
+              <View style={{ gap: 3, paddingHorizontal: 4 }}>
+                <Text variant="title">What practice looks like</Text>
+                <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>A question from your files, then why the answer is right and where it says so.</Text>
+              </View>
+              <BlankQuestion />
+            </Rise>
+          )}
+        </>}
+      />
+      {columns ? null : shelves}
     </Screen>
   );
 }

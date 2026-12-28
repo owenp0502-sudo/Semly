@@ -72,7 +72,7 @@ export default function Semester() {
   const pills = !empty && (s.classes.length > 1 || toConfirm.length > 0);
 
   // What's left of the screen once the title, buttons, weekday names, legend and tab bar have their space
-  const around = (wide ? 40 + 50 + 24 : 14 + 48 + 28 + 36 + 104) + insets.top + insets.bottom + 22 + (pills ? 42 + 16 : 0) + (empty ? 118 : 0) + (wide ? 24 : 16) + 52;
+  const around = (wide ? 36 + 46 + 24 : 14 + 48 + 28 + 36 + 104) + insets.top + insets.bottom + 22 + (pills ? 42 + 16 : 0) + (empty ? 118 : 0) + (wide ? 24 : 16) + 52;
   const row = fitRow(height - around, termWeeks(start, end).length, 20, wide ? 46 : 44);
 
   if (empty)
