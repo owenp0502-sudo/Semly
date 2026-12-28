@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
 
   const today = studentDay(body.today, new Date());
   try {
-    const raw = await geminiJson([{ text: adjustPrompt(news, items, classes, today, classId) }], key, LITE);
+    const raw = await geminiJson([{ text: adjustPrompt(news, items, classes, today, classId) }], key, { preferred: LITE, tryMs: 20_000 });
     return json({ status: 'ok', changes: checkChanges(raw, news, items, classes, today) });
   } catch (e) {
     await db.rpc('give_back_question', { uid: u.user.id });

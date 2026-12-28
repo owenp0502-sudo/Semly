@@ -13,7 +13,7 @@ export default function TabsLayout() {
 
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.paper }}>
-      {wide ? <Sidebar active={active} onPress={go} onAdd={() => router.push('/add')} /> : null}
+      {wide ? <Sidebar active={active} onPress={go} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Slot />
       </View>

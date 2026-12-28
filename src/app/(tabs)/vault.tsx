@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { GraphCard } from '@/features/vault/GraphCard';
 import { filterFiles, FOLDERS } from '@/features/vault/model';
 import { useVaultEditor } from '@/features/vault/useVaultEditor';
@@ -14,6 +14,7 @@ import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Decor, GhostBox, GhostLine } from '@/ui/Ghost';
 import { Text } from '@/ui/Text';
+import { UploadButton } from '@/ui/TopAction';
 
 export default function Vault() {
   const v = useVault();
@@ -22,22 +23,16 @@ export default function Vault() {
   const [typing, setTyping] = useState(false);
   const open = (f: VaultFile) => router.push(`/file/${f.id}`);
 
-  const add = (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add to Semly" onPress={() => router.push('/add')}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="plus" color={colors.inkText} strokeWidth={2} />
-    </Pressable>
-  );
 
-  if (v.loading) return <Screen title="Vault"><PageSkeleton /></Screen>;
+  if (v.loading) return <Screen title="Vault" right={<UploadButton />}><PageSkeleton /></Screen>;
   if (!v.files.length)
     return (
-      <Screen title="Vault" right={add}>
+      <Screen title="Vault">
         <Rise style={{ gap: 14 }}>
           <GraphCard classes={v.classes} files={[]} onOpen={open} onEdit={editor.edit} />
           <View style={{ gap: 12, paddingHorizontal: 4 }}>
             <Text style={{ fontSize: 15, lineHeight: 22, maxWidth: 560 }}>Each class becomes a circle and each file a dot around it. Semly sorts everything you add into these folders, and you can rename, move or delete anything.</Text>
-            <Button label="Add something" onPress={() => router.push('/add')} style={{ alignSelf: 'flex-start' }} />
+            <Button label="Upload something" onPress={() => router.push('/add')} style={{ alignSelf: 'flex-start' }} />
           </View>
         </Rise>
         <Rise delay={120} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -65,7 +60,7 @@ export default function Vault() {
   const match = q ? new Set(filterFiles(v.files, v.classes, q).map((f) => f.id)) : null;
 
   return (
-    <Screen title="Vault" subtitle={`${v.files.length} ${v.files.length === 1 ? 'file' : 'files'} across ${v.classes.length} ${v.classes.length === 1 ? 'class' : 'classes'}`} right={add}>
+    <Screen title="Vault" subtitle={`${v.files.length} ${v.files.length === 1 ? 'file' : 'files'} across ${v.classes.length} ${v.classes.length === 1 ? 'class' : 'classes'}`} right={<UploadButton />}>
       <Rise>
         <GraphCard classes={v.classes} files={v.files} match={match} onOpen={open} onEdit={editor.edit} />
       </Rise>

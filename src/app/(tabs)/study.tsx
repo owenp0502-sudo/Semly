@@ -20,6 +20,7 @@ import { Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
+import { UploadButton } from '@/ui/TopAction';
 
 type Guide = { file_id: string; title: string; created_at: string };
 
@@ -53,7 +54,7 @@ export default function Study() {
     }, []),
   );
 
-  if (s.loading || v.loading || !guides) return <Screen title="Study"><PageSkeleton /></Screen>;
+  if (s.loading || v.loading || !guides) return <Screen title="Study" right={s.classes.length ? <UploadButton /> : undefined}><PageSkeleton /></Screen>;
 
   const exam = nextExam(s.items, s.today);
   const examClass = exam ? s.classById(exam.class_id) : undefined;
@@ -66,7 +67,7 @@ export default function Study() {
   const examFiles = exam ? v.files.filter((f) => f.class_id === exam.class_id && f.status === 'ready' && f.doc_type !== 'syllabus').length : 0;
 
   return (
-    <Screen title="Study">
+    <Screen title="Study" right={s.classes.length ? <UploadButton /> : undefined}>
       {exam ? (
         <Rise>
           <View style={{ backgroundColor: colors.ink, borderRadius: 30, padding: 22, gap: 18 }}>

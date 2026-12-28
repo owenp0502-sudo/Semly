@@ -23,21 +23,13 @@ import { Pressy, Rise } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
+import { UploadButton } from '@/ui/TopAction';
 import { useLayout } from '@/ui/useLayout';
 
 // Read on every render: an app left open on a home screen lives past midnight
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
 type Guide = { file_id: string; title: string; created_at: string };
-
-function AddButton() {
-  return (
-    <Pressy accessibilityRole="button" accessibilityLabel="Add to Semly" onPress={() => router.push('/add')}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="plus" color={colors.inkText} strokeWidth={2} />
-    </Pressy>
-  );
-}
 
 /** Something that matters soon, with the day it lands as the loudest part. */
 function SoonRow({ item, cls, today, first, onPress }: { item: Item; cls?: ClassRow; today: string; first: boolean; onPress: () => void }) {
@@ -92,14 +84,14 @@ export default function Home() {
     }, []),
   );
 
-  if (s.loading) return <Screen title="Home" subtitle={todayLabel()}><PageSkeleton /></Screen>;
+  if (s.loading) return <Screen title="Home" subtitle={todayLabel()} right={<UploadButton />}><PageSkeleton /></Screen>;
 
   const columns = wide ? ({ flexDirection: 'row', gap: 20, alignItems: 'flex-start' } as const) : { gap: 22 };
   const column = wide ? { flex: 1, minWidth: 0, gap: 10 } : { gap: 10 };
 
   if (s.classes.length === 0) {
     return (
-      <Screen title={profile?.name ? `Let’s build your semester, ${profile.name}.` : 'Let’s build your semester.'} subtitle={todayLabel()} right={<AddButton />}>
+      <Screen title={profile?.name ? `Let’s build your semester, ${profile.name}.` : 'Let’s build your semester.'} subtitle={todayLabel()}>
         <Rise>
           <DayCard today={s.today} items={[]}>
             <View style={{ gap: 16, paddingHorizontal: 6, paddingBottom: 6 }}>
@@ -137,7 +129,7 @@ export default function Home() {
   const late = s.items.filter((i) => i.status === 'open' && dueOn(i) && dueOn(i)! < s.today && dueOn(i)! >= daysBefore(s.today, 14)).reverse();
 
   return (
-    <Screen title={homeHeadline(s.items, s.today)} subtitle={todayLabel()} right={<AddButton />}>
+    <Screen title={homeHeadline(s.items, s.today)} subtitle={todayLabel()} right={<UploadButton />}>
       <Rise>
         <DayCard today={s.today} items={s.items} classById={s.classById} onDone={markDone} onOpen={editor.edit} />
       </Rise>

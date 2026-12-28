@@ -5,7 +5,7 @@ import { Icon } from './icons';
 import { TABS, type TabName } from './tabs';
 import { Text } from './Text';
 
-export function Sidebar({ active, onPress, onAdd }: { active: TabName | null; onPress: (name: TabName) => void; onAdd: () => void }) {
+export function Sidebar({ active, onPress }: { active: TabName | null; onPress: (name: TabName) => void }) {
   return (
     <View style={{ width: 248, paddingVertical: 28, paddingHorizontal: 20, gap: 28 }}>
       <View style={{ paddingHorizontal: 4 }}><AppMenu /></View>
@@ -30,15 +30,6 @@ export function Sidebar({ active, onPress, onAdd }: { active: TabName | null; on
           );
         })}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add to Semly"
-        onPress={onAdd}
-        style={{ minHeight: 46, borderRadius: 23, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#9C9C99', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-      >
-        <Icon name="plus" size={16} strokeWidth={2.2} />
-        <Text variant="label" style={{ fontSize: 14 }}>Add</Text>
-      </Pressable>
     </View>
   );
 }

@@ -52,7 +52,7 @@ export function AnswerView({ result, onRetry }: { result: AskResult; onRetry?: (
           <Text variant="sub" style={{ fontSize: 15, lineHeight: 21, maxWidth: 480 }}>{t.body}</Text>
         </View>
         {result.status === 'failed' && onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} style={{ minHeight: 44 }} /> : null}
-        {result.status === 'not_in_files' || result.status === 'no_files' ? <Button label="Add a file" variant="secondary" onPress={() => router.push('/add')} style={{ minHeight: 44 }} /> : null}
+        {result.status === 'not_in_files' || result.status === 'no_files' ? <Button label="Upload a file" variant="secondary" onPress={() => router.push('/add')} style={{ minHeight: 44 }} /> : null}
       </View>
     );
   }

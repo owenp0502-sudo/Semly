@@ -51,7 +51,10 @@ export type ExtractInput = { parts: Part[] };
 
 export async function extractDocument(input: ExtractInput, classes: { code: string | null; name: string }[]): Promise<unknown> {
   const docs = input.parts.map((p) => ('text' in p ? { text: p.text } : { inline_data: { mime_type: p.mime, data: p.base64 } }));
-  return callGemini([{ text: prompt(classes) }, ...docs]);
+  // Typed text is already text: copying it back out only makes the student wait
+  const typed = input.parts.every((p) => 'text' in p);
+  const ask = prompt(classes) + (typed ? '\nThe document below is already text, so return "text": "" instead of copying it.' : '');
+  return callGemini([{ text: ask }, ...docs], typed ? 35_000 : undefined);
 }
 
 const ORGANIZE_PROMPT = `You reorganize one student's class notes and return JSON only.
@@ -68,10 +71,10 @@ Rules:
 - Anything you cannot read becomes the exact text "[couldn't read]". Keep the student's own terms, names, numbers and formulas exactly.
 - "title" is the note's overall topic in a few words.`;
 
-async function callGemini(parts: unknown[]): Promise<unknown> {
+async function callGemini(parts: unknown[], tryMs?: number): Promise<unknown> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('no_api_key');
-  return geminiJson(parts, key, Deno.env.get('GEMINI_MODEL') || undefined);
+  return geminiJson(parts, key, { preferred: Deno.env.get('GEMINI_MODEL') || undefined, tryMs });
 }
 
 export async function organizeNote(input: ExtractInput): Promise<unknown> {

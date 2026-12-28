@@ -23,6 +23,7 @@ import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { useSnack } from '@/ui/Snack';
 import { Text } from '@/ui/Text';
+import { TopAction } from '@/ui/TopAction';
 
 /** The whole semester on one calendar. Tap anything to change it. */
 export default function Semester() {
@@ -58,15 +59,9 @@ export default function Semester() {
   const end = [s.range?.end ?? shiftMonth(s.today, 3), ...dates].sort().reverse()[0];
   const token = profile?.calendar_token;
 
-  const add = (
-    <Pressy accessibilityRole="button" accessibilityLabel="Add a deadline" onPress={editor.add}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="plus" color={colors.inkText} strokeWidth={2} />
-    </Pressy>
-  );
 
   return (
-    <Screen title={s.termName ?? 'Semester'} subtitle={`${s.classes.length} ${s.classes.length === 1 ? 'class' : 'classes'}, ${s.items.length} ${s.items.length === 1 ? 'deadline' : 'deadlines'}`} right={add}>
+    <Screen title={s.termName ?? 'Semester'} subtitle={`${s.classes.length} ${s.classes.length === 1 ? 'class' : 'classes'}, ${s.items.length} ${s.items.length === 1 ? 'deadline' : 'deadlines'}`} right={<TopAction icon="calendar" label="New deadline" onPress={editor.add} />}>
       <Pressy scaleTo={0.985} accessibilityRole="button" accessibilityLabel="Tell Sem what changed" onPress={editor.news}
         style={{ minHeight: 72, borderRadius: 28, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingLeft: 16, paddingRight: 18 }}>
         <SemMark size={40} />

@@ -80,6 +80,8 @@ export function dateBacked(words: string, iso: string, today: string, from: stri
 
 const CANCELS = /\b(cancel|cancell?ed|cancels|no longer|dropped|dropping|removed|scrapped|not (going to )?(have|be having|doing|happening)|wont (have|be)|isnt happening|called off|skip(ping|ped)?|optional)\b/;
 
+const MAYBE = /\b(might|maybe|(?<!in |of )may (?!\d)|possibly|perhaps|probably|thinking (about|of)|considering|not sure|could be|tentative(ly)?)\b/;
+
 /** Keeps only changes the message really states about deadlines the student really has. */
 export function checkChanges(raw: unknown, news: string, items: AdjustItem[], classes: AdjustClass[], today: string): Change[] {
   const out: Change[] = [];
@@ -93,6 +95,9 @@ export function checkChanges(raw: unknown, news: string, items: AdjustItem[], cl
     const cls = item ? classes.find((c) => c.id === item.class_id) : classes[Number(/^C(\d+)$/.exec(str(o.class) ?? '')?.[1]) - 1];
     if (!cls) continue;
     const date = parseDate(o.date);
+    const maybe = MAYBE.test(quote.toLowerCase());
+    // The words about this deadline come first; another date elsewhere in the message mustn't cast doubt on it
+    const backed = (d: string, old: string | null) => !maybe && (dateBacked(quote, d, today, old) || dateBacked(news, d, today, old));
     const weight = typeof o.weight === 'number' && o.weight > 0 && o.weight <= 100 ? o.weight : null;
     const from = item?.due_at?.slice(0, 10) ?? null;
     // The same name in two classes, and the message doesn't say which
@@ -100,11 +105,11 @@ export function checkChanges(raw: unknown, news: string, items: AdjustItem[], cl
     const twin = item && items.some((i) => i.id !== item.id && norm(i.title) === norm(item.title)) && !named(cls);
     const base = { itemId: item?.id ?? null, classId: cls.id, title: item?.title ?? str(o.title) ?? '', type: (item?.type ?? (TYPES.includes(o.type as ItemType) ? o.type : 'other')) as ItemType, from, oldWeight: item?.weight ?? null, quote };
     let c: Change | null = null;
-    if (o.kind === 'move' && item && date && date !== from) c = { ...base, kind: 'move', to: date, weight: null, sure: !twin && dateBacked(news, date, today, from) };
-    else if (o.kind === 'cancel' && item && CANCELS.test(news.toLowerCase().replace(/[’']/g, ''))) c = { ...base, kind: 'cancel', to: null, weight: null, sure: !twin };
-    else if (o.kind === 'weight' && item && weight !== null && weight !== item.weight && news.includes(String(weight))) c = { ...base, kind: 'weight', to: null, weight, sure: !twin };
-    else if (o.kind === 'add' && !item && base.title && !items.some((i) => i.class_id === cls.id && norm(i.title) === norm(base.title)))
-      c = { ...base, kind: 'add', title: base.title.slice(0, 120), to: date, weight: weight !== null && news.includes(String(weight)) ? weight : null, sure: (classes.length === 1 || named(cls)) && !!date && dateBacked(news, date, today, null) };
+    if (o.kind === 'move' && item && date && date !== from) c = { ...base, kind: 'move', to: date, weight: null, sure: !twin && backed(date, from) };
+    else if (o.kind === 'cancel' && item && CANCELS.test(news.toLowerCase().replace(/[’']/g, ''))) c = { ...base, kind: 'cancel', to: null, weight: null, sure: !twin && !maybe };
+    else if (o.kind === 'weight' && item && weight !== null && weight !== item.weight && news.includes(String(weight))) c = { ...base, kind: 'weight', to: null, weight, sure: !twin && !maybe };
+    else if (o.kind === 'add' && !item && base.title && !(maybe && !date) && !items.some((i) => i.class_id === cls.id && norm(i.title) === norm(base.title)))
+      c = { ...base, kind: 'add', title: base.title.slice(0, 1).toUpperCase() + base.title.slice(1, 120), to: date, weight: weight !== null && news.includes(String(weight)) ? weight : null, sure: (classes.length === 1 || named(cls)) && !!date && backed(date, null) };
     if (!c) continue;
     const key = `${c.kind}:${c.itemId ?? norm(c.title)}`;
     if (seen.has(key)) continue;

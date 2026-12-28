@@ -52,6 +52,7 @@ export function fuzzyContains(haystack: string, quote: string): boolean {
 }
 
 const STOP = new Set('the and for are but not you all any can had her was one our out has his how its may new now see two who did get let put say she too use that this with from they will what when which their there them then than been have were your into also more some such only over very each most other these those about would could should after before while where because between through during under above below being does just like make many much here upon onto via etc'.split(' '));
+const SHARE = new Set('worth counts count grade percent'.split(' '));
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ed|es|s|e)$/, '') : w);
 const content = (s: string) => tokens(s).filter((w) => isNum(w) || (w.length >= 3 && !STOP.has(w)));
 
@@ -68,9 +69,11 @@ function sameMeaningWords(claim: string, quote: string): boolean {
  */
 export function supports(claim: string, quote: string): boolean {
   if (!sameMeaningWords(claim, quote)) return false;
-  const c = content(claim);
-  if (!c.length) return true;
   const q = tokens(quote);
+  // "Final exam 35%" in a grading list does say it's worth 35% of the grade
+  const share = /\d\s*(%|percent)/i.test(quote) && /\d\s*(%|percent)/i.test(claim);
+  const c = content(claim).filter((w) => !(share && SHARE.has(w)));
+  if (!c.length) return true;
   if (c.filter(isNum).some((n) => !q.includes(n))) return false;
   const qs = q.map(stem);
   const hit = (w: string) => {
