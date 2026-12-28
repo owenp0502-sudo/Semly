@@ -45,7 +45,7 @@ export default function SignIn() {
       <RulerStrip weeks={[1, 1, 2, 1, 2, 1, 3, 4, 1, 2, 1, 2, 3, 1, 2, 4]} height={64} />
       <Rise delay={300} style={{ gap: 10 }}>
         <Text variant="display" accessibilityRole="header">Sign in to Semly</Text>
-        <Text variant="sub" style={{ fontSize: 15, lineHeight: 21 }}>Keep your semester and open it on any device.</Text>
+        <Text variant="sub" style={{ fontSize: 15, lineHeight: 21 }}>Your deadlines, notes and an AI that studies with you, all from your own class files.</Text>
       </Rise>
       {state === 'sent' ? (
         <Card>

@@ -4,17 +4,16 @@ import { success } from '@/ui/haptics';
 import { useSnack } from '@/ui/Snack';
 import type { Change } from '../../../supabase/functions/_shared/adjust';
 import { AdjustSheet } from './AdjustSheet';
-import { DaySheet } from './DaySheet';
 import { fmtDay } from './format';
 import { addItem, applyChanges, removeItem, restoreItem, saveItem, type ItemDraft } from './itemActions';
 import { ItemSheet } from './ItemSheet';
 import { dueOn, type ClassRow, type ItemRow } from './useSemester';
 
-type Open = { kind: 'day'; day: string } | { kind: 'edit'; item: ItemRow } | { kind: 'new'; day: string | null } | { kind: 'news' } | null;
-type Input = { items: ItemRow[]; classes: ClassRow[]; classById: (id: string) => ClassRow | undefined; onDone: (i: ItemRow, done: boolean) => void; refresh: () => Promise<void> };
+type Open = { kind: 'edit'; item: ItemRow } | { kind: 'new'; day: string | null } | { kind: 'news'; text: string } | null;
+type Input = { items: ItemRow[]; classes: ClassRow[]; classById: (id: string) => ClassRow | undefined; refresh: () => Promise<void> };
 
-/** Changing deadlines, the same everywhere: pick a day, edit one, add one, or let Sem read what changed. Every step can be undone. */
-export function useItemEditor({ items, classes, classById, onDone, refresh }: Input) {
+/** Changing deadlines, the same everywhere: edit one, add one, or let Sem read what changed. Every step can be undone. */
+export function useItemEditor({ items, classes, classById, refresh }: Input) {
   const [open, setOpen] = useState<Open>(null);
   const [saving, setSaving] = useState(false);
   const { userId } = useAuth();
@@ -54,19 +53,16 @@ export function useItemEditor({ items, classes, classById, onDone, refresh }: In
     return done(n > 0, `${n} ${n === 1 ? 'change' : 'changes'} made.${failed ? ` ${failed} didn’t save.` : ''}`, undo);
   }
 
-  const onDay = open?.kind === 'day' ? items.filter((i) => dueOn(i) === open.day) : [];
   const sheet =
-    open?.kind === 'day' ? <DaySheet day={open.day} items={onDay} classById={classById} onDone={onDone} onEdit={(item) => setOpen({ kind: 'edit', item })} onAdd={() => setOpen({ kind: 'new', day: open.day })} onClose={close} />
-    : open?.kind === 'edit' ? <ItemSheet key={open.item.id} item={open.item} classes={classes} saving={saving} onSave={save} onDelete={() => remove(open.item)} onClose={close} />
+    open?.kind === 'edit' ? <ItemSheet key={open.item.id} item={open.item} classes={classes} saving={saving} onSave={save} onDelete={() => remove(open.item)} onClose={close} />
     : open?.kind === 'new' ? <ItemSheet key="new" item={null} day={open.day} classes={classes} saving={saving} onSave={save} onClose={close} />
-    : open?.kind === 'news' ? <AdjustSheet classById={classById} onApply={apply} onClose={close} />
+    : open?.kind === 'news' ? <AdjustSheet start={open.text} classById={classById} onApply={apply} onManual={() => setOpen({ kind: 'new', day: null })} onClose={close} />
     : null;
 
   return {
     sheet,
-    day: (day: string) => setOpen({ kind: 'day', day }),
     edit: (item: ItemRow) => setOpen({ kind: 'edit', item }),
-    add: () => setOpen({ kind: 'new', day: null }),
-    news: () => setOpen({ kind: 'news' }),
+    add: (day: string | null = null) => setOpen({ kind: 'new', day }),
+    news: (text = '') => setOpen({ kind: 'news', text }),
   };
 }

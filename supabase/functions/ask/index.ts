@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
 
   let answer;
   try {
-    answer = await answerQuestion(question, evidence, (prompt) => geminiJson([{ text: prompt }], key, LITE), { today: studentDay(body.today, new Date()), earlier });
+    answer = await answerQuestion(question, evidence, (prompt) => geminiJson([{ text: prompt }], key, { preferred: LITE, tryMs: 20_000 }), { today: studentDay(body.today, new Date()), earlier });
   } catch (e) {
     await db.rpc('give_back_question', { uid: userId }); // our failure, not their question
     console.error('ask failed', String(e).slice(0, 300));

@@ -26,7 +26,7 @@ export function AppMenu() {
     { icon: 'settings', label: 'Settings', onPress: go('/settings') },
     { icon: 'award', label: 'Plans', note: PLANS[profile?.plan ?? 'free'].name, onPress: go('/upgrade') },
     { icon: 'ask', label: `Ask ${AI_NAME}`, onPress: go('/ask') },
-    { icon: 'plus', label: 'Add a file', onPress: go('/add') },
+    { icon: 'upload', label: 'Upload a file', onPress: go('/add') },
     { icon: 'signout', label: 'Sign out', onPress: async () => { setOpen(false); await supabase.auth.signOut(); router.replace('/sign-in'); } },
   ];
 

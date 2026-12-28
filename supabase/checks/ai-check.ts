@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return save({ error: 'no key' });
   const used: string[] = [];
-  const ai = (prompt: string) => { used.push(prompt.startsWith('You check') ? 'check' : 'write'); return geminiJson([{ text: prompt }], key, LITE); };
+  const ai = (prompt: string) => { used.push(prompt.startsWith('You check') ? 'check' : 'write'); return geminiJson([{ text: prompt }], key, { preferred: LITE }); };
   const t0 = Date.now();
   try {
     if (part === 'scan') return save({ ms: 0, scan: ((r: any) => ({ kind: r.kind, items: r.syllabus?.items, categories: r.syllabus?.categories, policies: r.syllabus?.policies, course: r.syllabus?.course?.code, textStart: String(r.text).slice(0, 60) }))(await extractDocument({ parts: [{ text: SYL }] }, [])), took: Date.now() - t0 });

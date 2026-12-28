@@ -1,17 +1,15 @@
 import { supabase } from '@/lib/supabase';
 import { AI_NAME } from './ai';
+import type { Local } from './LocalAnswer';
 import { todayIso } from '@/features/semester/weeks';
 import type { Answer } from '../../../supabase/functions/_shared/grounded';
 
-export type AskResult = { status: 'hello' } | (Answer & { left?: number }) | { status: 'no_files' } | { status: 'limit' } | { status: 'failed'; reason: 'no_api_key' | 'busy' | 'ai_error' };
-export type Turn = { id: string; question: string; classId: string | null; result: AskResult | null };
-
-// Greetings and "who are you" aren't in anyone's files, so they get a fixed reply and don't count as a question
-const HELLO = new RegExp(`^(hi|hey|hello|yo|sup|thanks|thank you)( there| ${AI_NAME})?$|^(who|what) are you$|^what('s| is) your name$|^what can you do$|^how do you work$`, 'i');
-export const isHello = (q: string) => HELLO.test(q.trim().replace(/[’‘]/g, "'").replace(/[,!?.]+/g, '').replace(/\s+/g, ' '));
+export type AskResult = (Answer & { left?: number }) | { status: 'no_files' } | { status: 'limit' } | { status: 'failed'; reason: 'no_api_key' | 'busy' | 'ai_error' };
+export type Turn = { id: string; question: string; classId: string | null; result: AskResult | Local | null };
+/** Answered on the device, with no files read and nothing counted. */
+export const isLocal = (r: AskResult | Local): r is Local => ['about', 'plan', 'practice', 'news'].includes(r.status);
 
 export async function askSem(question: string, classId: string | null, earlier: string[]): Promise<AskResult> {
-  if (isHello(question)) return { status: 'hello' };
   try {
     const { data, error } = await supabase.functions.invoke('ask', { body: { question, classId, today: todayIso(), earlier } });
     if (error || !data?.status) return { status: 'failed', reason: 'ai_error' };
@@ -49,9 +47,8 @@ export async function clearTurns(): Promise<boolean> {
 
 /** What to say when there's no answer to show. */
 export function troubleText(r: Exclude<AskResult, { status: 'answered' }>): { title: string; body: string } {
-  if (r.status === 'hello') return { title: `I’m ${AI_NAME}.`, body: 'Ask me about your deadlines, class rules, or anything in your notes and slides. I only use the files you’ve added, and I show you where each answer came from.' };
-  if (r.status === 'not_in_files') return { title: 'That’s not in your files.', body: `${AI_NAME} only answers from what you’ve added. If it’s in a syllabus, slides or notes you have, add them and ask again.` };
-  if (r.status === 'no_files') return { title: 'There’s nothing to read yet.', body: 'Add a syllabus, slides or notes, then ask again.' };
+  if (r.status === 'not_in_files') return { title: 'That’s not in your files.', body: `${AI_NAME} only answers from what you’ve added. If you have slides, notes or a handout that covers it, upload it and ask again.` };
+  if (r.status === 'no_files') return { title: 'There’s nothing to read yet.', body: 'Upload a syllabus, slides or notes, then ask again.' };
   if (r.status === 'limit') return { title: 'You’ve used this month’s questions.', body: 'They come back on the first of next month.' };
   if (r.reason === 'no_api_key') return { title: `${AI_NAME} isn’t switched on yet.`, body: 'Nothing was counted against your questions.' };
   if (r.reason === 'busy') return { title: `${AI_NAME} is getting too many questions.`, body: 'Wait a minute and try again. This one wasn’t counted.' };

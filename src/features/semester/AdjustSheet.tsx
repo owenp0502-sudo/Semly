@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AI_NAME } from '@/features/ask/ai';
 import { SemMark } from '@/features/ask/SemMark';
@@ -6,7 +6,7 @@ import { colors, font } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { select } from '@/ui/haptics';
 import { Icon } from '@/ui/icons';
-import { Field, Sheet } from '@/ui/Sheet';
+import { Field, Sheet, SheetRow } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import type { Change } from '../../../supabase/functions/_shared/adjust';
 import { fmtDay } from './format';
@@ -27,8 +27,8 @@ const TROUBLE: Record<string, string> = {
 };
 
 /** Paste or type what the professor said; Sem proposes the edits, the student makes them. */
-export function AdjustSheet({ classById, onApply, onClose }: { classById: (id: string) => ClassRow | undefined; onApply: (c: Change[]) => Promise<void>; onClose: () => void }) {
-  const [news, setNews] = useState('');
+export function AdjustSheet({ start = '', classById, onApply, onManual, onClose }: { start?: string; onManual: () => void; classById: (id: string) => ClassRow | undefined; onApply: (c: Change[]) => Promise<void>; onClose: () => void }) {
+  const [news, setNews] = useState(start);
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
   const [result, setResult] = useState<AdjustResult | null>(null);
   const [on, setOn] = useState<boolean[]>([]);
@@ -42,6 +42,15 @@ export function AdjustSheet({ classById, onApply, onClose }: { classById: (id: s
     setOn(r.status === 'ok' ? r.changes.map((c) => c.sure) : []);
     setBusy(null);
   }
+
+  // Text handed over by Sem has already been typed once, so read it straight away
+  const began = useRef(false);
+  useEffect(() => {
+    if (began.current || start.trim().length < 4) return;
+    began.current = true;
+    read();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
 
   const footer = changes.length ? (
     <>
@@ -85,6 +94,7 @@ export function AdjustSheet({ classById, onApply, onClose }: { classById: (id: s
           ) : result ? (
             <Text accessibilityRole="alert" style={{ lineHeight: 21 }}>{result.status === 'limit' ? 'You’ve used this month’s questions. You can still change dates yourself on the calendar.' : result.status === 'no_classes' ? 'Add a class first, then there’s something to change.' : TROUBLE[result.reason]}</Text>
           ) : null}
+          {busy ? null : <SheetRow icon="calendar" label="Add a deadline yourself" note="To change one, tap its date on the calendar" onPress={onManual} />}
         </>
       )}
     </Sheet>

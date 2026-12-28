@@ -24,8 +24,9 @@ export function tailor(a: Answers): Tailored {
   const summary = [LEAD_LINE[reminderLead]];
   summary.push(
     studyFocused
-      ? 'Study guides built from your own notes and slides'
+      ? 'Study guides and practice questions from your own notes and slides'
       : 'Every deadline from your syllabi in one calendar',
+    studyFocused ? 'Every deadline on one calendar' : 'Sem, an AI that answers and quizzes you from your own files',
   );
   if (heavyWeekNote) summary.push('A warning before heavy weeks, so work and school don’t collide');
 

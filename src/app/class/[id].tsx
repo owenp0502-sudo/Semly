@@ -8,6 +8,7 @@ import { fmtDay } from '@/features/semester/format';
 import { ItemRow } from '@/features/semester/ItemRow';
 import { relativeDue } from '@/features/semester/relative';
 import { useItemEditor } from '@/features/semester/useItemEditor';
+import { Coverage } from '@/features/vault/Coverage';
 import { useVaultEditor } from '@/features/vault/useVaultEditor';
 import { useMarkDone } from '@/features/semester/useMarkDone';
 import { dueOn, type ClassRow, type ItemRow as Item } from '@/features/semester/useSemester';
@@ -34,6 +35,7 @@ export default function ClassPage() {
   const [cats, setCats] = useState<Category[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [items, setItems] = useState<Item[]>([]);
+  const [files, setFiles] = useState<{ doc_type: string | null; status: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -43,7 +45,9 @@ export default function ClassPage() {
       supabase.from('grade_categories').select('id, name, weight').eq('class_id', id).order('weight', { ascending: false }),
       supabase.from('policies').select('id, kind, text').eq('class_id', id),
       supabase.from('items').select('id, class_id, title, type, due_at, week, weight, needs_confirmation, status').eq('class_id', id).order('due_at', { nullsFirst: false }),
-    ]).then(([c, g, p, i]) => {
+      supabase.from('files').select('doc_type, status').eq('class_id', id),
+    ]).then(([c, g, p, i, f]) => {
+      setFiles((f.data as typeof files) ?? []);
       setCls(c.data as ClassRow | null);
       setCats((g.data as Category[]) ?? []);
       setPolicies((p.data as Policy[]) ?? []);
@@ -62,7 +66,7 @@ export default function ClassPage() {
   }, []);
   const markDone = useMarkDone(setDone);
 
-  const editor = useItemEditor({ items, classes: cls ? [cls] : [], classById: () => cls ?? undefined, onDone: markDone, refresh: load });
+  const editor = useItemEditor({ items, classes: cls ? [cls] : [], classById: () => cls ?? undefined, refresh: load });
   const vault = useVaultEditor({ classes: cls ? [cls] : [], files: [], onChanged: load, onClassDeleted: () => router.replace('/semester') });
 
   const prof = cls?.professor;
@@ -103,6 +107,10 @@ export default function ClassPage() {
           </Rise>
 
           <AskBar classId={cls.id} label={`Ask ${AI_NAME} about ${cls.code ?? cls.name}`} />
+
+          {files.some((f) => f.status === 'ready' && f.doc_type !== 'syllabus') ? <Button label="Quiz me on this class" onPress={() => router.push(`/practice?class=${cls.id}`)} /> : null}
+
+          <Coverage files={files} name={cls.code ?? cls.name} />
 
           {cats.length ? (
             <Card style={{ gap: 12 }}>
@@ -149,7 +157,7 @@ export default function ClassPage() {
                 <Text variant="title">Every deadline</Text>
                 {items.length ? <Text variant="sub">Tap one to change it</Text> : null}
               </View>
-              <Button label="Add" variant="secondary" onPress={editor.add} style={{ minHeight: 40, paddingHorizontal: 18 }} />
+              <Button label="Add" variant="secondary" onPress={() => editor.add()} style={{ minHeight: 40, paddingHorizontal: 18 }} />
             </View>
             <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
               {items.length ? items.map((i, k) => <ItemRow key={i.id} item={i} cls={cls} first={k === 0} link={false} onDone={markDone} onOpen={editor.edit} />) : <Text variant="sub" style={{ padding: 18 }}>No dated work found in the syllabus.</Text>}

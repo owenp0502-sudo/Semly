@@ -121,3 +121,10 @@ test('a figure needs a page image to crop from', () => {
   const n = normalizeStudyNote({ title: 't', summary: [], sections: [{ heading: 'h', blocks }] }, [{ key: 'A', pages: 1, images: false }]);
   expect(n.sections).toEqual([]);
 });
+
+test('a line in a grading list says what something is worth, and nothing more', () => {
+  expect(supports('The final exam is worth 35% of your grade.', 'Final exam 35%')).toBe(true);
+  expect(supports('The final exam is worth 45% of your grade.', 'Final exam 35%')).toBe(false);
+  expect(supports('The midterm is worth 35% of your grade.', 'Final exam 35%')).toBe(false);
+  expect(supports('Homework is worth your grade.', 'Late homework loses points')).toBe(false);
+});

@@ -9,7 +9,7 @@ test('reminder lead defaults to a few days', () => {
 test('exam goal puts exams first', () => {
   const t = tailor({ ...base, goals: ['exams'] });
   expect(t.todayFocus).toBe('exams');
-  expect(t.summary).toContain('Study guides built from your own notes and slides'); // only promises what exists
+  expect(t.summary).toContain('Study guides and practice questions from your own notes and slides'); // only promises what exists
 });
 
 test('deadline goal focuses Today on deadlines', () => {
@@ -22,10 +22,10 @@ test('heavy-week note for students who work 10+ hours', () => {
   expect(tailor({ ...base, workHours: 'none' }).heavyWeekNote).toBe(false);
 });
 
-test('summary always has 2 or 3 lines', () => {
+test('summary always has 3 or 4 lines', () => {
   for (const a of [base, { ...base, goals: ['exams'], workHours: '20plus' as const, reminderLead: 'week' as const }]) {
     const n = tailor(a).summary.length;
     expect(n).toBeGreaterThanOrEqual(2);
-    expect(n).toBeLessThanOrEqual(3);
+    expect(n).toBeLessThanOrEqual(4);
   }
 });

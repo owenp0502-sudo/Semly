@@ -1,4 +1,4 @@
-import { geminiJson, MODELS } from '../../../supabase/functions/_shared/aiCall';
+import { geminiJson, LITE, MODELS, readWithBackup } from '../../../supabase/functions/_shared/aiCall';
 import { allPaths, PAGE } from '../../../supabase/functions/_shared/purge';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] }) }) as unknown as Response;
@@ -11,7 +11,7 @@ const run = (answers: (Response | Error)[], now = () => 0) => {
     if (a instanceof Error) throw a;
     return a;
   });
-  return { urls, p: geminiJson([{ text: 'x' }], 'k', undefined, { fetch: fetch as never, sleep: async () => {}, now }) };
+  return { urls, p: geminiJson([{ text: 'x' }], 'k', {}, { fetch: fetch as never, sleep: async () => {}, now }) };
 };
 
 test('an overloaded model is tried again, then the backups', async () => {
@@ -34,7 +34,7 @@ test('a dropped connection or broken JSON moves on', async () => {
 test('gives up with the last error, and stops once time runs out', async () => {
   await expect(run([bad(503), bad(503), bad(503), bad(503)]).p).rejects.toThrow('ai_error 503');
   let t = 0;
-  const r = run([bad(503), ok({})], () => (t += 40_000));
+  const r = run([bad(503), ok({})], () => (t += 70_000));
   await expect(r.p).rejects.toThrow('ai_error 503');
 });
 
@@ -51,4 +51,31 @@ test('a model that is out of free requests is not asked twice', async () => {
   const r = run([bad(429), ok({ a: 1 })]);
   await expect(r.p).resolves.toEqual({ a: 1 });
   expect(r.urls).toEqual([MODELS[0], MODELS[1]]);
+});
+
+test('a model that hangs is dropped, and the quick one answers', async () => {
+  const urls: string[] = [];
+  const fetch = jest.fn((u: string) => {
+    urls.push(String(u).match(/models\/([^:]+)/)![1]);
+    return urls.length === 1 ? new Promise<Response>(() => {}) : Promise.resolve(ok({ a: 1 }));
+  });
+  const p = geminiJson([{ text: 'x' }], 'k', { tryMs: 20 }, { fetch: fetch as never, sleep: async () => {}, now: () => 0 });
+  await expect(p).resolves.toEqual({ a: 1 });
+  expect(urls).toEqual([MODELS[0], MODELS[2]]);
+});
+
+describe('reading a file with a backup', () => {
+  const by = (answer: (model: string) => Promise<Response>) => ({ fetch: ((u: string) => answer(String(u).match(/models\/([^:]+)/)![1])) as never, sleep: async () => {}, now: () => 0 });
+  const never = () => new Promise<Response>(() => {});
+  const soon = (r: Response, ms: number) => new Promise<Response>((ok_) => setTimeout(() => ok_(r), ms));
+  test('the careful model wins when it answers in time, even after the quick one', async () => {
+    await expect(readWithBackup([], 'k', 100, undefined, by((m) => (m === LITE ? soon(ok('quick'), 1) : soon(ok('careful'), 20))))).resolves.toBe('careful');
+  });
+  test('the quick one steps in when the careful one hangs or fails', async () => {
+    await expect(readWithBackup([], 'k', 10, undefined, by((m) => (m === LITE ? soon(ok('quick'), 30) : never())))).resolves.toBe('quick');
+    await expect(readWithBackup([], 'k', 100, undefined, by((m) => (m === LITE ? soon(ok('quick'), 5) : Promise.resolve(bad(400)))))).resolves.toBe('quick');
+  });
+  test('when both fail, it says so', async () => {
+    await expect(readWithBackup([], 'k', 5, undefined, by(async () => bad(503)))).rejects.toThrow('ai_error 503');
+  });
 });

@@ -87,6 +87,7 @@ ${ctx.today ? `Today is ${longDate(ctx.today)}. Use it only to choose which dead
 
 Return { "answered": boolean, "claims": [ { "text": string, "refs": [ { "id": string, "quote": string } ] } ] }
 - "claims" together are the whole answer, most direct part first, one short plain sentence each, at most 5.
+- For a date or how much something is worth, quote the one-line fact about it when there is one, not the page.
 - "answered" is false, with no claims, when the evidence doesn't contain the answer.
 - Evidence that says something isn't set or isn't given is an answer: tell the student that.
 ${RULES}`;

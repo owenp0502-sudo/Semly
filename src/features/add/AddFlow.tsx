@@ -16,6 +16,7 @@ import { organizeFile, organizeMessage, shouldAutoOrganize } from '@/features/no
 import { whereLabel } from '@/features/vault/model';
 import { SortSheet, type Place } from '@/features/vault/SortSheet';
 import { useMover } from '@/features/vault/useMover';
+import { KINDS } from '@/features/vault/Coverage';
 import { useVault } from '@/features/vault/useVault';
 import { messageFor } from './messages';
 import { CountUp, ORGANIZE_STEPS, ScanPanel } from './ScanPanel';
@@ -148,22 +149,31 @@ export function AddFlow() {
             <Choice icon="file" title="A file" body="PDF, Word or text, up to 20 MB." onPress={pickFile} />
             <Choice icon="text" title="Paste text" body="From Canvas, an email or your notes." onPress={() => setPhase({ kind: 'paste' })} />
             {where}
+            <View style={{ width: '100%', paddingHorizontal: 4, paddingTop: 10, gap: 12 }}>
+              <Text variant="title">The more it has, the more it can do</Text>
+              {KINDS.map((k) => (
+                <View key={k.key} style={{ flexDirection: 'row', gap: 12 }}>
+                  <Icon name={k.icon} size={18} />
+                  <Text style={{ flex: 1, fontSize: 15, lineHeight: 21 }}><Text style={{ fontSize: 15, fontFamily: font.semibold }}>{k.label}.</Text> {k.gets}</Text>
+                </View>
+              ))}
+            </View>
           </Rise>
         );
       case 'paste':
         return (
           <View style={{ gap: 12 }}>
             <TextInput
-              accessibilityLabel="Syllabus text"
+              accessibilityLabel="Text to upload"
               value={text}
               onChangeText={setText}
               multiline
-              placeholder="Paste the syllabus here"
+              placeholder="A syllabus, lecture notes, an assignment, a Canvas announcement…"
               placeholderTextColor={colors.ash}
               style={{ minHeight: 240, padding: 16, borderRadius: 18, backgroundColor: colors.surface, fontSize: 15, lineHeight: 21, fontFamily: font.regular, color: colors.ink, textAlignVertical: 'top' }}
             />
             {where}
-            <Button label="Scan this text" disabled={text.trim().length < 20} onPress={() => run({ kind: 'text', text }, 'Reading your text…')} />
+            <Button label="Upload this text" disabled={text.trim().length < 20} onPress={() => run({ kind: 'text', text }, 'Reading your text…')} />
             <Button label="Back" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
           </View>
         );
@@ -195,8 +205,12 @@ export function AddFlow() {
                   <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>Some dates weren’t exact in the syllabus. Confirm them so your calendar stays right.</Text>
                 </View>
               ) : null}
-              <Button label="See my semester" onPress={() => router.replace('/semester')} />
-              <Button label="Add another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
+              <Card style={{ gap: 6 }}>
+                <Text variant="title" style={{ fontSize: 17 }}>Now give Sem something to teach from</Text>
+                <Text variant="sub" style={{ fontSize: 14, lineHeight: 20 }}>So far it knows this class’s dates and rules. Upload slides, notes or old quizzes and it can answer questions, build study guides and quiz you.</Text>
+              </Card>
+              <Button label="Upload slides or notes" onPress={() => setPhase({ kind: 'choose' })} />
+              <Button label="See my semester" variant="ghost" onPress={() => router.replace('/semester')} />
             </View>
           );
         }
@@ -236,7 +250,7 @@ export function AddFlow() {
               ) : (
                 <Button label="Open my vault" onPress={() => router.replace('/vault')} />
               )}
-              <Button label="Add another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
+              <Button label="Upload another" variant="ghost" onPress={() => setPhase({ kind: 'choose' })} />
             </View>
           );
         }
@@ -256,7 +270,7 @@ export function AddFlow() {
                 }}
               />
             ) : null}
-            <Button label="Add something else" variant={m.retry ? 'ghost' : 'primary'} onPress={() => setPhase({ kind: 'choose' })} />
+            <Button label="Upload something else" variant={m.retry ? 'ghost' : 'primary'} onPress={() => setPhase({ kind: 'choose' })} />
           </View>
         );
       }
@@ -276,7 +290,7 @@ export function AddFlow() {
       </View>
       {phase.kind === 'choose' || phase.kind === 'paste' ? (
         <View style={{ gap: 10, paddingHorizontal: 4 }}>
-          <Text variant="display" accessibilityRole="header" style={{ fontSize: 36, lineHeight: 38, letterSpacing: -1.4 }}>Add anything.{'\n'}Semly sorts it out.</Text>
+          <Text variant="display" accessibilityRole="header" style={{ fontSize: 36, lineHeight: 38, letterSpacing: -1.4 }}>Upload anything.{'\n'}Semly sorts it out.</Text>
           <Text variant="sub" style={{ fontSize: 15 }}>Syllabi, slides, notes and assignments all go in the same place.</Text>
         </View>
       ) : phase.kind === 'working' ? (

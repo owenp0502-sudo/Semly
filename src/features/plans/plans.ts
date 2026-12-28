@@ -25,7 +25,7 @@ export const PLANS: Record<Plan, PlanInfo> = {
   free: {
     id: 'free',
     name: 'Free',
-    job: 'Know what’s due.',
+    job: 'Everything from your classes, in one place.',
     after: null,
     lines: [
       { title: 'Syllabus scanner', body: 'Every deadline, grade weight and rule, pulled out for you.' },
@@ -70,7 +70,7 @@ export const COMPARE: { label: string; soon?: boolean; free: Cell; plus: Cell; p
   { label: `Questions for ${AI_NAME}`, free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
   { label: 'Grade goals', soon: true, free: false, plus: true, pro: true },
   { label: 'Weekly plan', soon: true, free: false, plus: true, pro: true },
-  { label: `${AI_NAME} as your tutor`, soon: true, free: false, plus: false, pro: true },
+  { label: `${AI_NAME} as your tutor`, free: false, plus: false, pro: true },
 ];
 
 export const money = (n: number) => `$${n.toFixed(2)}`;

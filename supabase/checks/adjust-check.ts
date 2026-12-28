@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   for (const [want, news] of part === 'adjust-a' ? NEWS.slice(0, 5) : NEWS.slice(5)) {
     const t0 = Date.now();
     try {
-      const raw = await geminiJson([{ text: adjustPrompt(news, items, classes, TODAY, null) }], key!, LITE);
+      const raw = await geminiJson([{ text: adjustPrompt(news, items, classes, TODAY, null) }], key!, { preferred: LITE });
       const got = checkChanges(raw, news, items, classes, TODAY).map((c) => `${c.kind} ${c.itemId ?? c.classId + ':' + c.title} ${c.from ?? ''}>${c.to ?? ''} w=${c.weight} sure=${c.sure}`);
       out.push({ want, got, raw, ms: Date.now() - t0 });
     } catch (e) { out.push({ want, error: String(e).slice(0, 200) }); }
