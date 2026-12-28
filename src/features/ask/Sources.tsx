@@ -10,7 +10,7 @@ import type { Cite } from '../../../supabase/functions/_shared/grounded';
 
 type Group = Cite & { quotes: string[] };
 
-export const citeLabel = (c: Cite) => (c.kind === 'page' ? `${c.title}${c.page ? `, p. ${c.page}` : ''}` : c.kind === 'deadline' ? `Deadlines from ${c.title}` : `Grading from ${c.title}`);
+export const citeLabel = (c: Cite) => (c.kind === 'page' ? `${c.title}${c.page ? `, p. ${c.page}` : ''}` : c.kind === 'deadline' ? `${c.title}, deadlines` : `${c.title}, grading`);
 
 /** One entry per place, however many sentences leaned on it. */
 export function groupCites(cites: Cite[]): Group[] {

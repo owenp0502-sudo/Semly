@@ -17,6 +17,10 @@ export type VaultFile = {
   file_date: string | null;
 };
 
+const STUCK_MS = 4 * 60_000;
+/** Failed, or left "reading" longer than any scan can run (a closed laptop, a dropped connection). Either way it can be tried again. */
+export const isStuck = (f: { status: string; created_at: string }, now = Date.now()) => f.status === 'failed' || (f.status === 'processing' && now - Date.parse(f.created_at) > STUCK_MS);
+
 export const FOLDERS = [
   { key: 'syllabus', label: 'Syllabus' },
   { key: 'lectures', label: 'Lectures' },

@@ -39,8 +39,8 @@ export function AppMenu() {
       </Pressable>
       {open ? (
         <Modal visible transparent animationType="none" onRequestClose={() => setOpen(false)}>
-          <Pressable accessibilityLabel="Close menu" onPress={() => setOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.18)' }} />
-          <Rise distance={-8} style={{ position: 'absolute', top: insets.top + (wide ? 76 : 66), left: wide ? 20 : 12, width: 276 }}>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: wide ? 'transparent' : 'rgba(0,0,0,0.18)' }} />
+          <Rise distance={-8} style={{ position: 'absolute', top: insets.top + (wide ? 74 : 66), left: 12, width: 276 }}>
             <View accessibilityViewIsModal style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 8, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 16 }}>
               <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 1 }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 16 }}>{profile?.name || 'Your account'}</Text>
@@ -48,7 +48,7 @@ export function AppMenu() {
               </View>
               {rows.map((r) => (
                 <Pressable key={r.label} accessibilityRole="menuitem" accessibilityLabel={r.label} onPress={() => { select(); r.onPress(); }}
-                  style={({ pressed }) => ({ minHeight: 48, borderRadius: 18, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: pressed ? colors.chip : 'transparent' })}>
+                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ minHeight: wide ? 42 : 48, borderRadius: 18, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: pressed || hovered ? colors.chip : 'transparent' })}>
                   <Icon name={r.icon} size={19} />
                   <Text style={{ flex: 1, fontSize: 16, fontFamily: font.medium }}>{r.label}</Text>
                   {r.note ? <Text variant="sub">{r.note}</Text> : null}

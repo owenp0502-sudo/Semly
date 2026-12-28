@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { readCache, writeCache } from '@/lib/screenCache';
 import { supabase } from '@/lib/supabase';
 import type { Suggestion } from './Suggestions';
-import { buildRuler, heaviestWeek, termRange, todayIso, weekOf, type Range, type RulerWeek } from './weeks';
+import { termRange, todayIso, type Range } from './weeks';
 
 export type ClassRow = {
   id: string;
@@ -34,9 +34,6 @@ export type Semester = {
   items: ItemRow[];
   suggestions: Suggestion[];
   range: Range | null;
-  ruler: RulerWeek[];
-  heaviest: number | null;
-  currentWeek: number | null;
   today: string;
   classById: (id: string) => ClassRow | undefined;
   refresh: () => Promise<void>;
@@ -98,8 +95,6 @@ export function useSemester(): Semester {
     const ends = terms.map((t) => t.ends_on).filter(Boolean) as string[];
     const dates = items.map(dueOn).filter(Boolean) as string[];
     const range = termRange(starts.sort()[0] ?? null, ends.sort().reverse()[0] ?? null, dates);
-    const ruler = range ? buildRuler(items.map((i) => ({ dueOn: dueOn(i), weight: i.weight })), range, today) : [];
-    const currentWeek = range ? weekOf(today, range.start) : null;
     const map = new Map(classes.map((c) => [c.id, c]));
     return {
       loading,
@@ -108,9 +103,6 @@ export function useSemester(): Semester {
       items,
       suggestions,
       range,
-      ruler,
-      heaviest: heaviestWeek(ruler),
-      currentWeek: currentWeek && currentWeek >= 1 && currentWeek <= ruler.length ? currentWeek : null,
       today,
       classById: (id: string) => map.get(id),
       refresh,

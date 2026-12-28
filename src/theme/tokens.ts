@@ -19,7 +19,7 @@ export const font = {
 
 export const radius = { card: 22, pill: 32, chip: 12 } as const;
 
-export const breakpoints = { wide: 900 } as const;
+export const breakpoints = { wide: 960, columns: 1180 } as const;
 
 export const space = (n: number): number => n * 4;
 

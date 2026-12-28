@@ -28,9 +28,9 @@ export const PLANS: Record<Plan, PlanInfo> = {
     job: 'Everything from your classes, in one place.',
     after: null,
     lines: [
-      { title: 'Syllabus scanner', body: 'Every deadline, grade weight and rule, pulled out for you.' },
-      { title: 'Your semester in one place', body: 'See it by week, or in the calendar you already use.' },
-      { title: 'Vault and study guides', body: 'Your files sorted by class, and notes turned into guides.' },
+      { title: 'Vault and study guides', body: 'Slides and notes sorted by class, and turned into guides.' },
+      { title: 'Your whole semester', body: 'Every deadline from your syllabi on one screen, or in your own calendar.' },
+      { title: `10 questions a month for ${AI_NAME}`, body: 'Answers and quizzes from your own files.' },
     ],
     bestFor: 'Best for getting organized.',
   },
@@ -63,9 +63,9 @@ export const PLANS: Record<Plan, PlanInfo> = {
 type Cell = boolean | string;
 /** `soon` marks what isn't built yet. */
 export const COMPARE: { label: string; soon?: boolean; free: Cell; plus: Cell; pro: Cell }[] = [
-  { label: 'Syllabus scanner', free: true, plus: true, pro: true },
-  { label: 'Semester and calendar link', free: true, plus: true, pro: true },
   { label: 'Vault and study guides', free: true, plus: true, pro: true },
+  { label: 'Every deadline from your syllabi', free: true, plus: true, pro: true },
+  { label: 'Semester and calendar link', free: true, plus: true, pro: true },
   { label: 'Deadline reminders', soon: true, free: true, plus: true, pro: true },
   { label: `Questions for ${AI_NAME}`, free: '10 a month', plus: 'Unlimited', pro: 'Unlimited' },
   { label: 'Grade goals', soon: true, free: false, plus: true, pro: true },

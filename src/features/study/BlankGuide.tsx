@@ -45,3 +45,19 @@ export function BlankGuide() {
     </Decor>
   );
 }
+
+/** The shape of a practice question, before there's anything to ask about. */
+export function BlankQuestion() {
+  return (
+    <Decor style={{ gap: 8 }}>
+      <View style={{ backgroundColor: colors.ink, borderRadius: 26, padding: 20, height: 130, justifyContent: 'flex-end', gap: 10 }}>
+        <GhostLine dark width="28%" />
+        <GhostLine dark width="86%" height={13} />
+        <GhostLine dark width="58%" height={13} />
+      </View>
+      {['62%', '74%', '48%', '66%'].map((w, i) => (
+        <View key={w} style={{ height: 46, borderRadius: 18, backgroundColor: colors.surface, justifyContent: 'center', paddingHorizontal: 16, opacity: 1 - i * 0.18 }}><GhostLine width={w as `${number}%`} height={9} /></View>
+      ))}
+    </Decor>
+  );
+}

@@ -21,11 +21,12 @@ import { Card } from '@/ui/Card';
 import { GhostRows } from '@/ui/Ghost';
 import { Icon } from '@/ui/icons';
 import { Pressy, Rise } from '@/ui/motion';
+import { Columns } from '@/ui/Columns';
 import { Screen } from '@/ui/Screen';
 import { PageSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
-import { UploadButton } from '@/ui/TopAction';
 import { useLayout } from '@/ui/useLayout';
+import { UploadButton } from '@/ui/TopAction';
 
 // Read on every render: an app left open on a home screen lives past midnight
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -70,7 +71,7 @@ export default function Home() {
   const s = useSemester();
   const v = useVault();
   const { profile } = useAuth();
-  const { wide } = useLayout();
+  const { wide, columns } = useLayout();
   const markDone = useMarkDone(s.setDone);
   const editor = useItemEditor({ items: s.items, classes: s.classes, classById: s.classById, refresh: s.refresh });
   const [guides, setGuides] = useState<Guide[] | null>(readCache<Guide[]>('guides') ?? null);
@@ -87,12 +88,11 @@ export default function Home() {
 
   if (s.loading) return <Screen title="Home" subtitle={todayLabel()} right={<UploadButton />}><PageSkeleton /></Screen>;
 
-  const columns = wide ? ({ flexDirection: 'row', gap: 20, alignItems: 'flex-start' } as const) : { gap: 22 };
-  const column = wide ? { flex: 1, minWidth: 0, gap: 10 } : { gap: 10 };
-
   if (s.classes.length === 0) {
     return (
       <Screen title={profile?.name ? `Let’s set up your semester, ${profile.name}.` : 'Let’s set up your semester.'} subtitle={todayLabel()}>
+        <Columns
+          left={<>
         <Rise>
           <DayCard today={s.today} items={[]}>
             <View style={{ gap: 16, paddingHorizontal: 6, paddingBottom: 6 }}>
@@ -104,6 +104,17 @@ export default function Home() {
             </View>
           </DayCard>
         </Rise>
+        {columns ? (
+        <Rise delay={120} style={{ gap: 10 }}>
+          <View style={{ gap: 3, paddingHorizontal: 4 }}>
+            <Text variant="title">Coming up</Text>
+            <Text variant="sub" style={{ fontSize: 14 }}>Exams, quizzes and big papers, before they sneak up.</Text>
+          </View>
+          <GhostRows count={2} />
+        </Rise>
+        ) : null}
+          </>}
+          right={
         <Rise delay={80} style={{ gap: 10 }}>
           <Text variant="title" style={{ paddingHorizontal: 4 }}>What each thing you upload gets you</Text>
           <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
@@ -120,22 +131,8 @@ export default function Home() {
             ))}
           </Card>
         </Rise>
-        <Rise delay={100} style={columns}>
-          <View style={column}>
-            <View style={{ gap: 3, paddingHorizontal: 4 }}>
-              <Text variant="title">Coming up</Text>
-              <Text variant="sub" style={{ fontSize: 14 }}>Exams, quizzes and big papers, before they sneak up.</Text>
-            </View>
-            <GhostRows count={2} />
-          </View>
-          <View style={column}>
-            <View style={{ gap: 3, paddingHorizontal: 4 }}>
-              <Text variant="title">What to do next</Text>
-              <Text variant="sub" style={{ fontSize: 14 }}>What to start, study or finish, and why.</Text>
-            </View>
-            <GhostRows count={2} />
-          </View>
-        </Rise>
+          }
+        />
       </Screen>
     );
   }
@@ -145,50 +142,49 @@ export default function Home() {
   const recs = v.loading || !guides ? [] : recommend({ items: s.items, classes: s.classes, files: v.files, guides, today: s.today });
   const late = s.items.filter((i) => i.status === 'open' && dueOn(i) && dueOn(i)! < s.today && dueOn(i)! >= daysBefore(s.today, 14)).reverse();
 
+  const overdue = late.length ? (
+    <Rise delay={160} style={{ gap: 10 }}>
+      <View style={{ gap: 3, paddingHorizontal: 4 }}>
+        <Text variant="title">Did you finish these?</Text>
+        <Text variant="sub" style={{ fontSize: 14 }}>They were due in the last two weeks. Check off what’s done.</Text>
+      </View>
+      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+        {late.slice(0, 5).map((i, k) => <ItemRow key={i.id} item={i} cls={s.classById(i.class_id)} first={k === 0} onDone={markDone} onOpen={editor.edit} />)}
+      </Card>
+    </Rise>
+  ) : null;
+
   return (
     <Screen title={homeHeadline(s.items, s.today)} subtitle={todayLabel()} right={<UploadButton />}>
-      <Rise>
-        <DayCard today={s.today} items={s.items} classById={s.classById} onDone={markDone} onOpen={editor.edit} />
-      </Rise>
-
-      <Suggestions items={s.items} suggestions={s.suggestions} onDone={s.refresh} />
-
-      {soon.length || recs.length ? (
-        <Rise delay={100} style={columns}>
+      <Columns
+        left={<>
+          <Rise><DayCard today={s.today} items={s.items} classById={s.classById} onDone={markDone} onOpen={editor.edit} /></Rise>
+          <Suggestions items={s.items} suggestions={s.suggestions} onDone={s.refresh} />
+          {columns ? overdue : null}
+        </>}
+        right={<>
           {soon.length ? (
-            <View style={column}>
+            <Rise delay={80} style={{ gap: 10 }}>
               <Text variant="title" style={{ paddingHorizontal: 4 }}>Coming up</Text>
               <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
                 {soon.map((i, k) => <SoonRow key={i.id} item={i} cls={s.classById(i.class_id)} today={s.today} first={k === 0} onPress={() => editor.edit(i)} />)}
               </Card>
-            </View>
+            </Rise>
           ) : null}
           {recs.length ? (
-            <View style={column}>
+            <Rise delay={120} style={{ gap: 10 }}>
               <Text variant="title" style={{ paddingHorizontal: 4 }}>What to do next</Text>
               <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
                 {recs.map((r, k) => <RecRow key={r.id} rec={r} first={k === 0} />)}
               </Card>
-            </View>
+            </Rise>
           ) : null}
-        </Rise>
-      ) : null}
+          <AskBar />
+        </>}
+      />
+      {columns ? null : overdue}
 
-      <AskBar />
-
-      {late.length ? (
-        <Rise delay={160} style={{ gap: 10 }}>
-          <View style={{ gap: 3, paddingHorizontal: 4 }}>
-            <Text variant="title">Did you finish these?</Text>
-            <Text variant="sub" style={{ fontSize: 14 }}>They were due in the last two weeks. Check off what’s done.</Text>
-          </View>
-          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-            {late.slice(0, 5).map((i, k) => <ItemRow key={i.id} item={i} cls={s.classById(i.class_id)} first={k === 0} onDone={markDone} onOpen={editor.edit} />)}
-          </Card>
-        </Rise>
-      ) : null}
-
-      <Rise delay={200} style={{ gap: 10 }}>
+      {wide ? null : <Rise delay={200} style={{ gap: 10 }}>
         <Text variant="title" style={{ paddingHorizontal: 4 }}>Your classes</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {s.classes.map((c) => (
@@ -200,7 +196,7 @@ export default function Home() {
             </Pressy>
           ))}
         </ScrollView>
-      </Rise>
+      </Rise>}
       {editor.sheet}
     </Screen>
   );

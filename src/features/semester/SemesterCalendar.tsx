@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 import { colors, font } from '@/theme/tokens';
 import { select } from '@/ui/haptics';
 import { Icon } from '@/ui/icons';
@@ -50,7 +50,8 @@ type TermProps = { start: string; end: string; today: string; items: ItemRow[]; 
 
 /** The whole semester at once: one row a week, sized so nothing scrolls. Black days hold something big. */
 export function TermGrid({ start, end, today, items, classById, rowHeight: h, onPick }: TermProps) {
-  const { wide } = useLayout();
+  // Names fit in the days well before the sidebar does, so tablets get them too
+  const wide = useWindowDimensions().width >= 700;
   const weeks = termWeeks(start, end);
   const days = byDay(items);
   const rail = wide ? 54 : 34;

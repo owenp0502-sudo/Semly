@@ -1,0 +1,26 @@
+-- Every list in the app filters by one of these, and deleting a class or file has to find what points at it.
+create index if not exists chat_messages_class_id_idx on public.chat_messages (class_id);
+create index if not exists chunks_class_id_idx on public.chunks (class_id);
+create index if not exists classes_term_id_idx on public.classes (term_id);
+create index if not exists files_class_id_idx on public.files (class_id);
+create index if not exists files_suggested_class_id_idx on public.files (suggested_class_id);
+create index if not exists grade_categories_class_id_idx on public.grade_categories (class_id);
+create index if not exists grade_categories_user_id_idx on public.grade_categories (user_id);
+create index if not exists items_source_file_id_idx on public.items (source_file_id);
+create index if not exists items_user_id_idx on public.items (user_id);
+create index if not exists policies_class_id_idx on public.policies (class_id);
+create index if not exists policies_source_file_id_idx on public.policies (source_file_id);
+create index if not exists policies_user_id_idx on public.policies (user_id);
+create index if not exists push_subscriptions_user_id_idx on public.push_subscriptions (user_id);
+create index if not exists scores_category_id_idx on public.scores (category_id);
+create index if not exists scores_class_id_idx on public.scores (class_id);
+create index if not exists scores_item_id_idx on public.scores (item_id);
+create index if not exists scores_user_id_idx on public.scores (user_id);
+create index if not exists suggestions_item_id_idx on public.suggestions (item_id);
+create index if not exists suggestions_source_file_id_idx on public.suggestions (source_file_id);
+create index if not exists suggestions_user_id_idx on public.suggestions (user_id);
+create index if not exists terms_user_id_idx on public.terms (user_id);
+create index if not exists tutor_answers_session_id_idx on public.tutor_answers (session_id);
+create index if not exists tutor_answers_user_id_idx on public.tutor_answers (user_id);
+create index if not exists tutor_sessions_class_id_idx on public.tutor_sessions (class_id);
+create index if not exists tutor_sessions_user_id_idx on public.tutor_sessions (user_id);

@@ -39,7 +39,7 @@ export function OnboardingFlow({ onStartFree, onSignIn }: Props) {
   const wrap = (children: React.ReactNode, maxWidth = 560) => (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper }}
-      contentContainerStyle={{ flexGrow: 1, paddingTop: 20 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth, alignSelf: 'center' }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: wide ? 'center' : 'flex-start', paddingTop: 20 + insets.top, paddingBottom: 28 + insets.bottom, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth, alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -66,7 +66,7 @@ export function OnboardingFlow({ onStartFree, onSignIn }: Props) {
             </Rise>
           ))}
         </View>
-        <View style={{ flex: 1 }} />
+        {wide ? null : <View style={{ flex: 1 }} />}
         <Button label="Continue" onPress={() => { success(); setPhase('offer'); }} />
         <Button label="Back" variant="ghost" onPress={() => dispatch({ type: 'back' })} />
       </>,
@@ -233,7 +233,7 @@ export function OnboardingFlow({ onStartFree, onSignIn }: Props) {
         </View>
         {body}
       </Rise>
-      <View style={{ flex: 1 }} />
+      {wide ? null : <View style={{ flex: 1 }} />}
       <Button label="Continue" disabled={!canContinue} onPress={next} />
       {state.index === 0 && onSignIn ? <Button label="I already have an account" variant="ghost" onPress={onSignIn} /> : null}
     </>,
