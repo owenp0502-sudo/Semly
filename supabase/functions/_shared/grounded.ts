@@ -97,8 +97,9 @@ export const practicePrompt = (topic: string | null, count: number, ev: Evidence
 ${show(ev)}
 
 ${topic ? `Topic: ${JSON.stringify(topic.slice(0, 200))}\n` : ''}Return { "questions": [ { "type": "choice"|"short", "prompt": string, "options": [string], "answer": string, "why": string, "topic": string, "refs": [ { "id": string, "quote": string } ] } ] }, ${count} questions.
-- "choice" has 4 different options and "answer" is exactly one of them; only that one may be right according to the evidence. "short" has no options.
+- "choice" has 4 different options and "answer" is exactly one of them; only that one may be right according to the evidence. The wrong ones are believable mistakes from the same topic, about as long and specific as the right one, never silly or extreme (\"always\", \"completely\"). "short" has no options.
 - "answer" and "why" restate the quote. Never write a question whose answer isn't stated in the evidence, or that needs a calculation.
+- Mix the kinds: what something means, why it is so, how two things differ, which example fits, who or when. Never the same fact twice.
 - Test understanding, not where a word sits on the page. Don't give the answer away in the prompt.
 ${RULES}`;
 

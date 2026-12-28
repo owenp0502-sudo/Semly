@@ -1,5 +1,5 @@
 import { spread } from '../../../../supabase/functions/_shared/practice';
-import { weakTopics, type AnswerRow } from '../practice';
+import { shuffled, weakTopics, type AnswerRow } from '../practice';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -21,4 +21,11 @@ test('a topic is weak only while its latest answer was wrong', () => {
     { classId: 'c1', topic: 'Rights', missed: 2 },
     { classId: 'c1', topic: 'Courts', missed: 1 },
   ]);
+});
+
+test('options are mixed up without losing any', () => {
+  const o = ['right', 'b', 'c', 'd'];
+  expect([...shuffled(o)].sort()).toEqual([...o].sort());
+  expect(new Set(Array.from({ length: 80 }, () => shuffled(o).indexOf('right'))).size).toBe(4);
+  expect(o[0]).toBe('right');
 });
