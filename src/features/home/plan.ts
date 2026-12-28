@@ -73,8 +73,8 @@ export function recommend({ items, classes, files, guides, today }: Input, max =
     const ready = readyToOrganize(mine, made);
     const guide = guides.find((g) => mine.some((f) => f.id === g.file_id));
     if (ready.length) add(exam.id, { id: `guide-${exam.id}`, icon: 'book', title: `Turn “${ready[0].title}” into a study guide`, why: `${when}.`, to: `/file/${ready[0].id}` });
-    else if (guide) add(exam.id, { id: `review-${exam.id}`, icon: 'book', title: `Go over your ${cls} study guide`, why: `${when}.`, to: `/file/${guide.file_id}` });
-    else add(exam.id, { id: `material-${exam.id}`, icon: 'plus', title: `Add your ${cls} notes and slides`, why: `${when}, and there’s nothing to study from yet.`, to: '/add' });
+    else if (guide) add(exam.id, { id: `review-${exam.id}`, icon: 'tutor', title: `Quiz yourself on ${cls}`, why: `${when}, and Sem can write questions from your files.`, to: `/practice?class=${exam.class_id}` });
+    else add(exam.id, { id: `material-${exam.id}`, icon: 'upload', title: `Upload your ${cls} notes and slides`, why: `${when}, and there’s nothing to study from yet.`, to: '/add' });
   }
 
   const paper = open.find((x) => ['paper', 'project'].includes(x.type ?? '') && left(x) >= 2 && left(x) <= 21);
@@ -88,6 +88,13 @@ export function recommend({ items, classes, files, guides, today }: Input, max =
     add(first.id, { id: `ahead-${first.id}`, icon: 'trend', title: `Get ahead on ${first.title}`, why: `${countWord(pile.length)} things land around ${fmtDay(addDays(today, d))}.`, to: `/class/${first.class_id}` });
     break;
   }
+
+  // A syllabus alone can't explain anything or quiz anyone
+  const thin = classes.find((c) => {
+    const mine = files.filter((f) => f.class_id === c.id && f.status === 'ready');
+    return mine.some((f) => f.doc_type === 'syllabus') && !mine.some((f) => f.doc_type !== 'syllabus');
+  });
+  if (thin && !recs.some((r) => r.id.startsWith('material-'))) add(`thin-${thin.id}`, { id: `thin-${thin.id}`, icon: 'upload', title: `Give Sem your ${thin.code ?? thin.name} slides or notes`, why: 'It only has the syllabus, so it can’t explain topics or quiz you yet.', to: '/add' });
 
   const vague = items.filter((i) => i.needs_confirmation && i.status === 'open').length;
   if (vague) add('dates', { id: 'dates', icon: 'calendar', title: vague === 1 ? 'Set one missing date' : `Set ${vague} missing dates`, why: 'The syllabus didn’t give an exact day.', to: '/semester' });

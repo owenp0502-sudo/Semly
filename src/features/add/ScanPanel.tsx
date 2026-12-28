@@ -38,6 +38,11 @@ export function ScanPanel({ label, preview, steps = SCAN_STEPS }: { label: strin
   const reduced = useReducedMotion();
   const sweep = useRef(new Animated.Value(0)).current;
   const [i, setI] = useState(0);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLong(true), 20_000);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (reduced !== false) return;
@@ -82,6 +87,7 @@ export function ScanPanel({ label, preview, steps = SCAN_STEPS }: { label: strin
             </Rise>
           ))}
         </View>
+        {long ? <Text style={{ color: colors.inkMuted, fontSize: 13, lineHeight: 18 }}>Long files can take a minute or two. It keeps going if you leave this page.</Text> : null}
       </View>
     </View>
   );

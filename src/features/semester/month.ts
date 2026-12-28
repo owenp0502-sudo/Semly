@@ -19,3 +19,23 @@ export function shiftMonth(date: string, n: number): string {
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
 }
+
+const addDay = (date: string, n: number) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+};
+const dow = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+
+/** Every week that touches the term, Sunday first, with no gaps between months. */
+export function termWeeks(start: string, end: string): string[][] {
+  const out: string[][] = [];
+  const last = end < start ? start : end;
+  for (let w = addDay(start, -dow(start)); w <= last && out.length < 60; w = addDay(w, 7)) out.push(Array.from({ length: 7 }, (_, i) => addDay(w, i)));
+  return out;
+}
+
+/** How tall each row can be so all of them fit in the space left on the screen. */
+export const fitRow = (space: number, rows: number, min: number, max: number) => Math.max(min, Math.min(max, Math.floor(space / Math.max(1, rows))));
+
+export const shortMonth = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3);

@@ -11,13 +11,13 @@ const BUDGET_MS = 125_000;
 const TRY_MS = 75_000;
 const TIMEOUT = 'took too long';
 
-type Opts = { preferred?: string; tryMs?: number };
+type Opts = { preferred?: string; tryMs?: number; /** Ask only these */ models?: string[] };
 
 type Deps = { fetch: typeof fetch; sleep: (ms: number) => Promise<void>; now: () => number };
 const real: Deps = { fetch: (...a) => fetch(...a), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), now: () => Date.now() };
 
-export async function geminiJson(parts: unknown[], key: string, { preferred, tryMs = TRY_MS }: Opts = {}, deps: Deps = real): Promise<unknown> {
-  const models = preferred ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS;
+export async function geminiJson(parts: unknown[], key: string, { preferred, tryMs = TRY_MS, models: only }: Opts = {}, deps: Deps = real): Promise<unknown> {
+  const models = only ?? (preferred ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS);
   // The best model gets a second chance after a short wait; the others are backups
   const plan = [{ model: models[0], wait: 0 }, { model: models[0], wait: 1500 }, ...models.slice(1).map((model) => ({ model, wait: 500 }))];
   const start = deps.now();
@@ -65,4 +65,26 @@ export async function geminiJson(parts: unknown[], key: string, { preferred, try
     }
   }
   throw new Error(last);
+}
+
+/**
+ * Reading a file: the careful model gets `patience` ms, while the quick one reads the same thing in case it's needed.
+ * On busy days the careful model can hang for minutes; the student never waits that long.
+ */
+export async function readWithBackup(parts: unknown[], key: string, patience: number, best: string | undefined, deps: Deps = real): Promise<unknown> {
+  const careful = geminiJson(parts, key, { models: best ? [best] : MODELS.filter((m) => m !== LITE) }, deps);
+  const quick = geminiJson(parts, key, { models: [LITE] }, deps);
+  quick.catch(() => {}); // only matters if it's needed
+  const late = Symbol('late');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const first = await Promise.race([careful, new Promise((r) => { timer = setTimeout(() => r(late), patience); })]);
+    if (first !== late) return first;
+  } catch {
+    return quick;
+  } finally {
+    clearTimeout(timer);
+  }
+  // Too slow: whichever is ready first now, and the other if that one failed
+  return Promise.any([careful, quick]).catch(() => quick);
 }

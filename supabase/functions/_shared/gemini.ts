@@ -1,5 +1,5 @@
 // Gemini call that reads one upload: a syllabus, or class material to file. Deno only (reads env, uses fetch).
-import { geminiJson } from './aiCall.ts';
+import { readWithBackup } from './aiCall.ts';
 
 const RULES = `Rules:
 - Never invent anything. If a value is not in the document, use null.
@@ -54,7 +54,7 @@ export async function extractDocument(input: ExtractInput, classes: { code: stri
   // Typed text is already text: copying it back out only makes the student wait
   const typed = input.parts.every((p) => 'text' in p);
   const ask = prompt(classes) + (typed ? '\nThe document below is already text, so return "text": "" instead of copying it.' : '');
-  return callGemini([{ text: ask }, ...docs], typed ? 35_000 : undefined);
+  return callGemini([{ text: ask }, ...docs], typed ? 12_000 : undefined);
 }
 
 const ORGANIZE_PROMPT = `You reorganize one student's class notes and return JSON only.
@@ -71,10 +71,10 @@ Rules:
 - Anything you cannot read becomes the exact text "[couldn't read]". Keep the student's own terms, names, numbers and formulas exactly.
 - "title" is the note's overall topic in a few words.`;
 
-async function callGemini(parts: unknown[], tryMs?: number): Promise<unknown> {
+async function callGemini(parts: unknown[], patience = 45_000): Promise<unknown> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('no_api_key');
-  return geminiJson(parts, key, { preferred: Deno.env.get('GEMINI_MODEL') || undefined, tryMs });
+  return readWithBackup(parts, key, patience, Deno.env.get('GEMINI_MODEL') || undefined);
 }
 
 export async function organizeNote(input: ExtractInput): Promise<unknown> {

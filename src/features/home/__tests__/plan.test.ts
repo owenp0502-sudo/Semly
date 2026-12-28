@@ -34,13 +34,13 @@ test('coming up holds only what matters, in four weeks, not today', () => {
 describe('what to do next', () => {
   const midterm = item('Midterm', 'exam', '2027-03-12', 25);
   test('an exam with nothing to study from asks for notes; with notes, for a guide; with a guide, for review', () => {
-    expect(rec([midterm])[0]).toMatchObject({ title: 'Add your PLS 2010 notes and slides', to: '/add' });
+    expect(rec([midterm])[0]).toMatchObject({ title: 'Upload your PLS 2010 notes and slides', to: '/add' });
     expect(rec([midterm], [file('Lecture 7', 'lecture')])[0]).toMatchObject({ title: 'Turn “Lecture 7” into a study guide', to: '/file/Lecture 7' });
-    expect(rec([midterm], [file('Lecture 7', 'lecture')], [{ file_id: 'Lecture 7', title: 'Federalism' }])[0].title).toBe('Go over your PLS 2010 study guide');
+    expect(rec([midterm], [file('Lecture 7', 'lecture')], [{ file_id: 'Lecture 7', title: 'Federalism' }])[0].title).toBe('Quiz yourself on PLS 2010');
   });
   test('tomorrow comes first, papers get an early start, never more than three', () => {
     const r = rec([midterm, item('Response 4', 'assignment', '2027-03-09', 2), item('Research paper', 'paper', '2027-03-24', 20), item('No date', 'other', null, null, { needs_confirmation: true })]);
-    expect(r.map((x) => x.title)).toEqual(['Finish Response 4', 'Add your PLS 2010 notes and slides', 'Start Research paper']);
+    expect(r.map((x) => x.title)).toEqual(['Finish Response 4', 'Upload your PLS 2010 notes and slides', 'Start Research paper']);
     expect(r[2].why).toBe('It’s due Wed, Mar 24, and it’s 20% of your grade.');
   });
   test('a pile-up is seen coming', () => {
@@ -51,5 +51,10 @@ describe('what to do next', () => {
   test('done work is never suggested, and an empty term suggests nothing', () => {
     expect(rec([{ ...midterm, status: 'done' }])).toEqual([]);
     expect(rec([])).toEqual([]);
+  });
+  test('a class with only a syllabus asks for more, once', () => {
+    expect(rec([], [file('Syllabus', 'syllabus')])).toEqual([expect.objectContaining({ title: 'Give Sem your PLS 2010 slides or notes', to: '/add' })]);
+    expect(rec([], [file('Syllabus', 'syllabus'), file('Notes', 'notes')])).toEqual([]);
+    expect(rec([midterm], [file('Syllabus', 'syllabus')]).filter((r) => r.to === '/add')).toHaveLength(1);
   });
 });

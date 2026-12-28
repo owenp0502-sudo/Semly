@@ -1,4 +1,4 @@
-import { geminiJson, MODELS } from '../../../supabase/functions/_shared/aiCall';
+import { geminiJson, LITE, MODELS, readWithBackup } from '../../../supabase/functions/_shared/aiCall';
 import { allPaths, PAGE } from '../../../supabase/functions/_shared/purge';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] }) }) as unknown as Response;
@@ -62,4 +62,20 @@ test('a model that hangs is dropped, and the quick one answers', async () => {
   const p = geminiJson([{ text: 'x' }], 'k', { tryMs: 20 }, { fetch: fetch as never, sleep: async () => {}, now: () => 0 });
   await expect(p).resolves.toEqual({ a: 1 });
   expect(urls).toEqual([MODELS[0], MODELS[2]]);
+});
+
+describe('reading a file with a backup', () => {
+  const by = (answer: (model: string) => Promise<Response>) => ({ fetch: ((u: string) => answer(String(u).match(/models\/([^:]+)/)![1])) as never, sleep: async () => {}, now: () => 0 });
+  const never = () => new Promise<Response>(() => {});
+  const soon = (r: Response, ms: number) => new Promise<Response>((ok_) => setTimeout(() => ok_(r), ms));
+  test('the careful model wins when it answers in time, even after the quick one', async () => {
+    await expect(readWithBackup([], 'k', 100, undefined, by((m) => (m === LITE ? soon(ok('quick'), 1) : soon(ok('careful'), 20))))).resolves.toBe('careful');
+  });
+  test('the quick one steps in when the careful one hangs or fails', async () => {
+    await expect(readWithBackup([], 'k', 10, undefined, by((m) => (m === LITE ? soon(ok('quick'), 30) : never())))).resolves.toBe('quick');
+    await expect(readWithBackup([], 'k', 100, undefined, by((m) => (m === LITE ? soon(ok('quick'), 5) : Promise.resolve(bad(400)))))).resolves.toBe('quick');
+  });
+  test('when both fail, it says so', async () => {
+    await expect(readWithBackup([], 'k', 5, undefined, by(async () => bad(503)))).rejects.toThrow('ai_error 503');
+  });
 });

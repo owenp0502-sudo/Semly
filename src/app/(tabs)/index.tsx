@@ -11,6 +11,7 @@ import { Suggestions } from '@/features/semester/Suggestions';
 import { useItemEditor } from '@/features/semester/useItemEditor';
 import { useMarkDone } from '@/features/semester/useMarkDone';
 import { dueOn, useSemester, type ClassRow, type ItemRow as Item } from '@/features/semester/useSemester';
+import { KINDS } from '@/features/vault/Coverage';
 import { useVault } from '@/features/vault/useVault';
 import { readCache, writeCache } from '@/lib/screenCache';
 import { supabase } from '@/lib/supabase';
@@ -71,7 +72,7 @@ export default function Home() {
   const { profile } = useAuth();
   const { wide } = useLayout();
   const markDone = useMarkDone(s.setDone);
-  const editor = useItemEditor({ items: s.items, classes: s.classes, classById: s.classById, onDone: markDone, refresh: s.refresh });
+  const editor = useItemEditor({ items: s.items, classes: s.classes, classById: s.classById, refresh: s.refresh });
   const [guides, setGuides] = useState<Guide[] | null>(readCache<Guide[]>('guides') ?? null);
 
   useFocusEffect(
@@ -91,17 +92,33 @@ export default function Home() {
 
   if (s.classes.length === 0) {
     return (
-      <Screen title={profile?.name ? `Let’s build your semester, ${profile.name}.` : 'Let’s build your semester.'} subtitle={todayLabel()}>
+      <Screen title={profile?.name ? `Let’s set up your semester, ${profile.name}.` : 'Let’s set up your semester.'} subtitle={todayLabel()}>
         <Rise>
           <DayCard today={s.today} items={[]}>
             <View style={{ gap: 16, paddingHorizontal: 6, paddingBottom: 6 }}>
               <View style={{ gap: 6 }}>
-                <Text style={{ fontSize: 24, lineHeight: 28, fontFamily: font.bold, letterSpacing: -0.8, color: colors.inkText }}>Each day’s tasks go here</Text>
-                <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkMuted }}>Add a syllabus and Semly fills in every deadline, grade weight and rule.</Text>
+                <Text style={{ fontSize: 24, lineHeight: 28, fontFamily: font.bold, letterSpacing: -0.8, color: colors.inkText }}>Give Semly your classes</Text>
+                <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkMuted }}>A syllabus fills in every deadline. Slides, notes and old quizzes let Sem answer questions, build study guides and quiz you.</Text>
               </View>
-              <Button label="Add a syllabus" variant="inverse" onPress={() => router.push('/add')} style={{ alignSelf: 'flex-start' }} />
+              <Button label="Upload something" variant="inverse" onPress={() => router.push('/add')} style={{ alignSelf: 'flex-start' }} />
             </View>
           </DayCard>
+        </Rise>
+        <Rise delay={80} style={{ gap: 10 }}>
+          <Text variant="title" style={{ paddingHorizontal: 4 }}>What each thing you upload gets you</Text>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {KINDS.map((k, n) => (
+              <Pressable key={k.key} accessibilityRole="button" accessibilityLabel={`Upload ${k.label.toLowerCase()}`} onPress={() => router.push('/add')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, paddingHorizontal: 16, borderTopWidth: n ? 1 : 0, borderTopColor: '#ECECEA' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' }}><Icon name={k.icon} size={18} /></View>
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Text style={{ fontSize: 16, lineHeight: 21, fontFamily: font.semibold, letterSpacing: -0.2 }}>{k.label}</Text>
+                  <Text variant="sub" style={{ fontSize: 14, lineHeight: 19 }}>{k.gets}</Text>
+                </View>
+                <Icon name="chevron" size={16} color={colors.ash} />
+              </Pressable>
+            ))}
+          </Card>
         </Rise>
         <Rise delay={100} style={columns}>
           <View style={column}>

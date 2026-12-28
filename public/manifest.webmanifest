@@ -1,7 +1,7 @@
 {
   "name": "Semly",
   "short_name": "Semly",
-  "description": "Your whole semester from your syllabi: every deadline, week by week.",
+  "description": "Your deadlines, study guides and an AI tutor, all from your own class files.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
