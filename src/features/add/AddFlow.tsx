@@ -101,6 +101,7 @@ export function AddFlow() {
     setPhase({ kind: 'working', label, preview });
     const { fileId, result } = await addUpload(input, place.class_id ? { class_id: place.class_id, folder: place.folder } : null);
     v.refresh();
+    if (typeof result !== 'string' && result.status !== 'failed') setText(''); // kept only when it has to be tried again
     if (typeof result !== 'string' && result.status !== 'failed') success();
     if (fileId && shouldAutoOrganize(profile, result)) return organizeAndOpen(fileId);
     setPhase({ kind: 'done', fileId, outcome: result });
